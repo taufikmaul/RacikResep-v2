@@ -34,6 +34,7 @@ export async function GET(_request: NextRequest) {
         logo: true,
         currency: true,
         language: true,
+        taxRate: true,
         theme: true
       }
     })
@@ -80,6 +81,7 @@ export async function PUT(request: NextRequest) {
       email,
       currency,
       language,
+      taxRate,
       theme,
       logo
     } = await request.json()
@@ -91,6 +93,16 @@ export async function PUT(request: NextRequest) {
       )
     }
 
+    const parsedTaxRate = typeof taxRate === 'string'
+      ? parseFloat(taxRate)
+      : typeof taxRate === 'number'
+        ? taxRate
+        : NaN
+
+    const normalizedTaxRate = Number.isFinite(parsedTaxRate)
+      ? Math.min(Math.max(parsedTaxRate, 0), 100)
+      : 0
+
     const business = await prisma.business.update({
       where: { id: businessId },
       data: {
@@ -100,6 +112,7 @@ export async function PUT(request: NextRequest) {
         email: email || null,
         currency: currency || 'IDR',
         language: language || 'id',
+        taxRate: normalizedTaxRate,
         theme: theme || 'light',
         logo: logo || null
       },
@@ -112,6 +125,7 @@ export async function PUT(request: NextRequest) {
         logo: true,
         currency: true,
         language: true,
+        taxRate: true,
         theme: true
       }
     })

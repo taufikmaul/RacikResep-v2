@@ -17,7 +17,12 @@ import {
   Target,
   AlertTriangle,
   Plus,
-  PieChart
+  PieChart,
+  Clock,
+  Star,
+  Zap,
+  Gauge,
+  Grid
 } from 'lucide-react'
 import { 
   BarChart, 
@@ -33,7 +38,7 @@ import {
   Line,
   Pie
 } from 'recharts'
-import { SALES_CHANNEL_ICONS } from '@/components/ui/sales-channel-icon-selector'
+import { SALES_CHANNEL } from '@/components/ui/sales-channel-icon-selector'
 
 interface DashboardStats {
   // Basic counts
@@ -113,7 +118,6 @@ interface DashboardStats {
     id: string
     name: string
     commission: number
-    icon: string
   }>
 }
 
@@ -182,153 +186,154 @@ export default function Dashboard() {
   return (
     <DashboardLayout>
       <div className="space-y-6">
-        {/* Header with Quick Actions */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        {/* Simplified Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
           <div>
-            <h1 className="text-3xl font-bold" style={{ color: "var(--gray-12)" }}>
+            <h1 className="text-2xl sm:text-3xl font-bold ">
               Dashboard
             </h1>
-            <p style={{ color: "var(--gray-11)" }}>
+            <p className=" mt-1">
               Selamat datang kembali, {session?.user?.name}!
             </p>
           </div>
           <div className="flex gap-2">
-            <Button size="sm" className="flex items-center gap-2">
-              <Plus className="h-4 w-4" />
+            <Button 
+              onClick={() => window.location.href = '/recipes/new'}
+              size="sm"
+              className="bg-blue-600 hover:bg-blue-700"
+            >
+              <Plus className="h-6 w-6 mr-2" />
               Tambah Resep
             </Button>
-            <Button size="sm" variant="outline" className="flex items-center gap-2">
-              <Package className="h-4 w-4" />
+            <Button 
+              onClick={() => window.location.href = '/ingredients/new'}
+              variant="outline" 
+              size="sm"
+            >
+              <Package className="h-6 w-6 mr-2" />
               Tambah Bahan
             </Button>
           </div>
         </div>
 
-        {/* Enhanced Stats Cards - Row 1 */}
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-          {/* Basic Stats */}
-          <Card>
+        {/* Simplified Stats Cards */}
+        <div className="grid gap-4 grid-cols-2 lg:grid-cols-4">
+          <Card className="hover:shadow-md transition-shadow">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Total Bahan Baku</CardTitle>
-              <Package className="h-4 w-4" style={{ color: "var(--blue-9)" }} />
+              <CardTitle className="text-sm font-medium ">Total Bahan</CardTitle>
+              <Package className="h-6 w-6 text-blue-600" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{stats?.totalIngredients || 0}</div>
-              <p className="text-xs" style={{ color: "var(--gray-10)" }}>
+              <div className="text-2xl font-bold ">{stats?.totalIngredients || 0}</div>
+              <p className="text-xs mt-1">
                 {stats?.totalCategories || 0} kategori
               </p>
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className="hover:shadow-md transition-shadow">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Total Resep</CardTitle>
-              <ChefHat className="h-4 w-4" style={{ color: "var(--green-9)" }} />
+              <CardTitle className="text-sm font-medium ">Total Resep</CardTitle>
+              <ChefHat className="h-6 w-6 text-green-600" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{stats?.totalRecipes || 0}</div>
-              <p className="text-xs" style={{ color: "var(--gray-10)" }}>
-                {stats?.basicRecipes || 0} basic recipes
+              <div className="text-2xl font-bold ">{stats?.totalRecipes || 0}</div>
+              <p className="text-xs mt-1">
+                {stats?.basicRecipes || 0} basic
               </p>
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className="hover:shadow-md transition-shadow">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Rata-rata Margin</CardTitle>
-              <TrendingUp className="h-4 w-4" style={{ color: "var(--purple-9)" }} />
+              <CardTitle className="text-sm font-medium ">Avg Margin</CardTitle>
+              <TrendingUp className="h-6 w-6 text-purple-600" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{stats?.averageProfitMargin?.toFixed(1) || 0}%</div>
-              <p className="text-xs" style={{ color: "var(--gray-10)" }}>
+              <div className="text-2xl font-bold ">{stats?.averageProfitMargin?.toFixed(1) || 0}%</div>
+              <p className="text-xs mt-1">
                 {stats?.favoriteRecipes || 0} favorit
               </p>
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className="hover:shadow-md transition-shadow">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Total COGS</CardTitle>
-              <DollarSign className="h-4 w-4" style={{ color: "var(--orange-9)" }} />
+              <CardTitle className="text-sm font-medium ">Total COGS</CardTitle>
+              <DollarSign className="h-6 w-6 text-orange-600" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">
+              <div className="text-xl font-bold ">
                 Rp {(stats?.totalCOGS || 0).toLocaleString('id-ID')}
               </div>
-              <p className="text-xs" style={{ color: "var(--gray-10)" }}>
-                Rp {(stats?.averageCOGS || 0).toLocaleString('id-ID')} rata-rata
+              <p className="text-xs mt-1">
+                Avg: Rp {(stats?.averageCOGS || 0).toLocaleString('id-ID')}
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card className="hover:shadow-md transition-shadow">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium ">Stok Rendah</CardTitle>
+              <AlertTriangle className="h-6 w-6 text-red-600" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold ">{(stats as any)?.lowStockIngredients || 0}</div>
+              <p className="text-xs mt-1">
+                Perlu restok
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card className="hover:shadow-md transition-shadow">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium ">Resep Populer</CardTitle>
+              <Star className="h-6 w-6 text-yellow-600" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold ">{(stats as any)?.popularRecipes || 0}</div>
+              <p className="text-xs mt-1">
+                Sering dibuat
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card className="hover:shadow-md transition-shadow">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium ">Efisiensi Biaya</CardTitle>
+              <Zap className="h-6 w-6 text-cyan-600" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold ">{((stats as any)?.costEfficiency?.toFixed(1)) || '0.0'}%</div>
+              <p className="text-xs mt-1">
+                Optimasi biaya
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card className="hover:shadow-md transition-shadow">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium ">Kategori Aktif</CardTitle>
+              <Grid className="h-6 w-6 text-indigo-600" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold ">{(stats as any)?.activeCategories || stats?.totalCategories || 0}</div>
+              <p className="text-xs mt-1">
+                Dari {stats?.totalCategories || 0} total
               </p>
             </CardContent>
           </Card>
         </div>
-
-        {/* Enhanced Stats Cards - Row 2 */}
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Basic Recipes</CardTitle>
-              <Layers className="h-4 w-4" style={{ color: "var(--indigo-9)" }} />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{stats?.basicRecipes || 0}</div>
-              <p className="text-xs" style={{ color: "var(--gray-10)" }}>
-                dapat digunakan sebagai bahan
-              </p>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Sales Channels</CardTitle>
-              <Store className="h-4 w-4" style={{ color: "var(--teal-9)" }} />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{stats?.totalSalesChannels || 0}</div>
-              <p className="text-xs" style={{ color: "var(--gray-10)" }}>
-                channel penjualan
-              </p>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Kompleksitas</CardTitle>
-              <BarChart3 className="h-4 w-4" style={{ color: "var(--pink-9)" }} />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{stats?.averageRecipeComplexity?.toFixed(1) || 0}</div>
-              <p className="text-xs" style={{ color: "var(--gray-10)" }}>
-                bahan per resep
-              </p>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Potensi Revenue</CardTitle>
-              <Target className="h-4 w-4" style={{ color: "var(--emerald-9)" }} />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">
-                Rp {(stats?.totalPotentialRevenue || 0).toLocaleString('id-ID')}
-              </div>
-              <p className="text-xs" style={{ color: "var(--gray-10)" }}>
-                jika semua resep terjual
-              </p>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Charts Section */}
-        <div className="grid gap-6 md:grid-cols-2">
-          {/* Profit Margin Distribution Pie Chart */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <PieChart className="h-5 w-5" />
+        {/* Simplified Charts Section */}
+        <div className="grid gap-4 lg:grid-cols-2">
+          {/* Simplified Profit Margin Chart */}
+          <Card className="hover:shadow-md transition-shadow">
+            <CardHeader className="pb-3">
+              <CardTitle className="flex items-center gap-2 text-lg font-semibold">
+                <PieChart className="h-5 w-5 text-blue-600" />
                 Distribusi Profit Margin
               </CardTitle>
-              <CardDescription>
+              <CardDescription className="text-sm ">
                 Sebaran resep berdasarkan margin keuntungan
               </CardDescription>
             </CardHeader>
@@ -363,21 +368,23 @@ export default function Dashboard() {
                       className="w-3 h-3 rounded-full" 
                       style={{ backgroundColor: item.color }}
                     ></div>
-                    <span className="text-sm">{item.name}</span>
+                    <span className="text-sm ">
+                      {item.name}
+                    </span>
                   </div>
                 ))}
               </div>
             </CardContent>
           </Card>
 
-          {/* Top Recipes Performance Bar Chart */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <BarChart3 className="h-5 w-5" />
-                Top 5 Resep Paling Menguntungkan
+          {/* Simplified Top Recipes Bar Chart */}
+          <Card className="hover:shadow-md transition-shadow">
+            <CardHeader className="pb-3">
+              <CardTitle className="flex items-center gap-2 text-lg font-semibold">
+                <BarChart3 className="h-5 w-5 text-green-600" />
+                Top 5 Resep Menguntungkan
               </CardTitle>
-              <CardDescription>
+              <CardDescription className="text-sm ">
                 Resep dengan margin keuntungan tertinggi
               </CardDescription>
             </CardHeader>
@@ -409,15 +416,15 @@ export default function Dashboard() {
           </Card>
         </div>
 
-        {/* COGS vs Profit Analysis */}
+        {/* Simplified COGS vs Profit Analysis */}
         {stats?.topRecipes && stats.topRecipes.length > 0 && (
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <TrendingUp className="h-5 w-5" />
+          <Card className="hover:shadow-md transition-shadow">
+            <CardHeader className="pb-3">
+              <CardTitle className="flex items-center gap-2 text-lg font-semibold">
+                <TrendingUp className="h-5 w-5 text-purple-600" />
                 Analisis COGS vs Profit Margin
               </CardTitle>
-              <CardDescription>
+              <CardDescription className="text-sm ">
                 Hubungan antara biaya produksi dan margin keuntungan
               </CardDescription>
             </CardHeader>
@@ -452,7 +459,7 @@ export default function Dashboard() {
                       type="monotone" 
                       dataKey="profit" 
                       stroke="#10b981" 
-                      strokeWidth={3}
+                      strokeWidth={2}
                       dot={{ fill: '#10b981', strokeWidth: 2, r: 4 }}
                     />
                     <Line 
@@ -460,7 +467,7 @@ export default function Dashboard() {
                       type="monotone" 
                       dataKey="cogs" 
                       stroke="#ef4444" 
-                      strokeWidth={3}
+                      strokeWidth={2}
                       dot={{ fill: '#ef4444', strokeWidth: 2, r: 4 }}
                     />
                   </LineChart>
@@ -469,11 +476,11 @@ export default function Dashboard() {
               <div className="flex justify-center gap-6 mt-4">
                 <div className="flex items-center gap-2">
                   <div className="w-4 h-0.5 bg-green-500"></div>
-                  <span className="text-sm">Profit Margin (%)</span>
+                  <span className="text-sm ">Profit Margin (%)</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <div className="w-4 h-0.5 bg-red-500"></div>
-                  <span className="text-sm">COGS per Unit (Rp)</span>
+                  <span className="text-sm ">COGS (Rp)</span>
                 </div>
               </div>
             </CardContent>
@@ -496,7 +503,7 @@ export default function Dashboard() {
               {/* Most Used Ingredients */}
               <div>
                 <h4 className="font-semibold text-green-700 mb-3 flex items-center gap-2">
-                  <TrendingUp className="h-4 w-4" />
+                  <TrendingUp className="h-6 w-6" />
                   Paling Sering Digunakan
                 </h4>
                 <div className="space-y-2">
@@ -523,7 +530,7 @@ export default function Dashboard() {
                       </div>
                     ))
                   ) : (
-                    <div className="text-center py-8 text-gray-500">
+                    <div className="text-center py-8">
                       <Package className="h-12 w-12 mx-auto mb-2 opacity-50" />
                       <p>Belum ada data penggunaan bahan</p>
                     </div>
@@ -534,7 +541,7 @@ export default function Dashboard() {
               {/* Least Used Ingredients */}
               <div>
                 <h4 className="font-semibold text-orange-700 mb-3 flex items-center gap-2">
-                  <AlertTriangle className="h-4 w-4" />
+                  <AlertTriangle className="h-6 w-6" />
                   Jarang Digunakan
                 </h4>
                 <div className="space-y-2">
@@ -561,7 +568,7 @@ export default function Dashboard() {
                       </div>
                     ))
                   ) : (
-                    <div className="text-center py-8 text-gray-500">
+                    <div className="text-center py-8">
                       <Package className="h-12 w-12 mx-auto mb-2 opacity-50" />
                       <p>Belum ada data penggunaan bahan</p>
                     </div>
@@ -587,18 +594,18 @@ export default function Dashboard() {
             <CardContent>
               <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                 {stats.salesChannels.map((channel) => {
-                  const channelIcon = SALES_CHANNEL_ICONS.find(icon => icon.id === channel.icon) || SALES_CHANNEL_ICONS.find(icon => icon.id === 'other')
+                  const channelName = SALES_CHANNEL.find(sc => sc.id === channel.id) || SALES_CHANNEL.find(sc => sc.id === 'other')
                   return (
                     <div key={channel.id} className="flex items-center gap-3 p-3 rounded-lg border">
                       <div 
                         className="w-10 h-10 rounded-full flex items-center justify-center text-white text-sm font-medium flex-shrink-0"
-                        style={{ backgroundColor: channelIcon?.color || '#6B7280' }}
+                        style={{ backgroundColor: channelName?.color || '#6B7280' }}
                       >
-                        {channelIcon?.icon || '🏢'}
+                        {channelName?.name || 'Other'}
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className="font-medium text-gray-900 truncate">{channel.name}</p>
-                        <p className="text-sm text-gray-500">Komisi: {channel.commission}%</p>
+                        <p className="font-medium  truncate">{channel.name}</p>
+                        <p className="text-sm">Komisi: {channel.commission}%</p>
                       </div>
                     </div>
                   )
@@ -661,7 +668,7 @@ export default function Dashboard() {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="space-y-3">
+                <div className="space-y-3 grid grid-cols-1 md:grid-cols-2">
                   {stats.categoryBreakdown.map((category) => (
                     <div key={category.id} className="flex items-center justify-between p-3 rounded-lg border">
                       <div className="flex items-center gap-3">
@@ -671,7 +678,7 @@ export default function Dashboard() {
                         ></div>
                         <div>
                           <p className="font-medium">{category.name}</p>
-                          <p className="text-sm text-gray-500">
+                          <p className="text-sm">
                             {category.recipeCount} resep • {category.ingredientCount} bahan
                           </p>
                         </div>
@@ -680,7 +687,7 @@ export default function Dashboard() {
                         <div className="text-sm font-medium text-blue-600">
                           {category.recipeCount}
                         </div>
-                        <div className="text-xs text-gray-500">resep</div>
+                        <div className="text-xs">resep</div>
                       </div>
                     </div>
                   ))}
@@ -710,7 +717,7 @@ export default function Dashboard() {
                     <div key={recipe.id} className="flex items-center justify-between">
                       <div>
                         <p className="font-medium">{recipe.name}</p>
-                        <p className="text-sm text-gray-500">
+                        <p className="text-sm">
                           Yield: {recipe.yield} • COGS/Unit: Rp {recipe.cogsPerServing.toLocaleString('id-ID')}
                         </p>
                       </div>
@@ -723,7 +730,7 @@ export default function Dashboard() {
                   ))}
                 </div>
               ) : (
-                <p className="text-center py-4 text-gray-500">
+                <p className="text-center py-4">
                   Belum ada data resep
                 </p>
               )}
@@ -761,7 +768,7 @@ export default function Dashboard() {
                       <div className="w-2 h-2 rounded-full mt-2 bg-blue-500"></div>
                       <div className="flex-1">
                         <p className="text-sm font-medium">{activity.action}</p>
-                        <p className="text-sm text-gray-500">{activity.description}</p>
+                        <p className="text-sm">{activity.description}</p>
                         <p className="text-xs text-gray-400">
                           {new Date(activity.createdAt).toLocaleDateString('id-ID')}
                         </p>
@@ -770,7 +777,7 @@ export default function Dashboard() {
                   ))}
                 </div>
               ) : (
-                <p className="text-center py-4 text-gray-500">
+                <p className="text-center py-4">
                   Belum ada aktivitas
                 </p>
               )}

@@ -103,20 +103,37 @@ export const SidebarMenuButton = React.forwardRef<
   React.ComponentPropsWithoutRef<"button"> & { asChild?: boolean; isActive?: boolean; tooltip?: string }
 >(({ className, asChild, isActive, tooltip, ...props }, ref) => {
   const Comp: any = asChild ? Slot : 'button'
-  return (
+  const { collapsed } = useSidebar()
+  
+  const buttonElement = (
     <Comp
       ref={ref}
       className={cn(
-        "w-full flex items-center gap-2 px-3 h-9 rounded-md text-sm transition-colors",
+        "w-full flex items-center gap-2 px-3 h-9 rounded-md text-sm transition-all duration-200 relative group",
         isActive
-          ? "bg-[var(--accent-4)] text-[var(--gray-12)]"
-          : "hover:bg-[var(--gray-3)] text-[var(--gray-12)]",
+          ? "bg-[var(--accent-9)] text-white shadow-sm"
+          : "hover:bg-[var(--gray-4)] text-[var(--gray-12)] hover:text-[var(--gray-12)]",
+        collapsed && "justify-center px-2",
         className
       )}
       title={tooltip}
       {...props}
     />
   )
+
+  if (collapsed && tooltip) {
+    return (
+      <div className="relative group">
+        {buttonElement}
+        <div className="absolute left-full ml-2 top-1/2 -translate-y-1/2 px-2 py-1 bg-[var(--gray-12)] text-[var(--gray-1)] text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none whitespace-nowrap z-50">
+          {tooltip}
+          <div className="absolute right-full top-1/2 -translate-y-1/2 border-4 border-transparent border-r-[var(--gray-12)]"></div>
+        </div>
+      </div>
+    )
+  }
+
+  return buttonElement
 })
 SidebarMenuButton.displayName = "SidebarMenuButton"
 
@@ -138,7 +155,7 @@ SidebarGroupLabel.displayName = 'SidebarGroupLabel'
 // Sub menu primitives
 export const SidebarMenuSub = React.forwardRef<HTMLUListElement, React.ComponentPropsWithoutRef<'ul'>>(
   ({ className, ...props }, ref) => (
-    <ul ref={ref} className={cn("ml-6 mt-1 space-y-0.5", className)} {...props} />
+    <ul ref={ref} className={cn("ml-6 mt-1 space-y-0.5 animate-in slide-in-from-top-1 duration-200", className)} {...props} />
   )
 )
 SidebarMenuSub.displayName = 'SidebarMenuSub'
@@ -160,10 +177,11 @@ export const SidebarMenuSubButton = React.forwardRef<
       <Comp
         ref={ref}
         className={cn(
-          "w-full flex items-center gap-2 px-3 h-8 rounded-md text-sm transition-colors",
+          "w-full flex items-center gap-2 px-3 h-8 rounded-md text-sm transition-all duration-200 relative",
+          "before:absolute before:left-0 before:top-1/2 before:-translate-y-1/2 before:w-0.5 before:h-4 before:bg-[var(--gray-8)] before:rounded-full",
           isActive
-            ? "bg-[var(--accent-4)] text-[var(--gray-12)]"
-            : "hover:bg-[var(--gray-3)] text-[var(--gray-12)]",
+            ? "bg-[var(--accent-4)] text-[var(--accent-12)] font-medium before:bg-[var(--accent-9)]"
+            : "hover:bg-[var(--gray-3)] text-[var(--gray-11)] hover:text-[var(--gray-12)]",
           className
         )}
         {...props}

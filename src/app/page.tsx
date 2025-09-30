@@ -4,6 +4,8 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
+import { AnimatedText, AnimatedTextAdvanced } from '@/components/ui/animated-text'
+import { HeroSection } from '@/components/landing/hero-section'
 import Link from 'next/link'
 import { 
   ChefHat, 
@@ -22,6 +24,7 @@ import {
 
 export default function Home() {
   const [selectedPlan, setSelectedPlan] = useState<string | null>(null)
+  const [key, setKey] = useState(0)
 
   const features = [
     {
@@ -132,47 +135,9 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50">
-      {/* Hero Section */}
-      <section className="relative overflow-hidden bg-white">
-        <div className="absolute inset-0 bg-gradient-to-r from-blue-600 to-purple-600 opacity-10"></div>
-        <div className="relative container mx-auto px-4 py-20 lg:py-32">
-          <div className="text-center max-w-4xl mx-auto">
-            <Badge variant="secondary" className="mb-6 px-4 py-2 text-sm">
-              🎉 14 Hari Trial Gratis • Tidak Perlu Kartu Kredit
-            </Badge>
-            
-            <h1 className="text-5xl lg:text-7xl font-bold text-gray-900 mb-6 leading-tight">
-              Kelola Resep & Bisnis
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-purple-600">
-                {" "}Lebih Cerdas
-              </span>
-            </h1>
-            
-            <p className="text-xl lg:text-2xl text-gray-600 mb-8 leading-relaxed">
-              Platform lengkap untuk mengelola resep, kalkulasi biaya, dan analisis bisnis kuliner. 
-              Mulai dengan trial gratis 14 hari tanpa komitmen.
-            </p>
-            
-            <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
-              <Link href="/auth/signup">
-                <Button size="lg" className="px-8 py-4 text-lg bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700">
-                  Mulai Trial Gratis
-                  <ArrowRight className="ml-2 h-5 w-5" />
-                </Button>
-              </Link>
-              <Link href="/auth/signin">
-                <Button variant="outline" size="lg" className="px-8 py-4 text-lg">
-                  Sudah Punya Akun? Login
-                </Button>
-              </Link>
-            </div>
-            
-            <p className="text-sm text-gray-500 mt-4">
-              ✨ 500+ bisnis kuliner sudah mempercayai RacikResep
-            </p>
-          </div>
-        </div>
-      </section>
+      
+      {/* Enhanced Hero Section */}
+      <HeroSection />
 
       {/* Features Section */}
       <section className="py-20 bg-white">

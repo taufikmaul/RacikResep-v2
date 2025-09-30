@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { generateSku } from '@/lib/sku'
+import { recordIngredientPriceChange, updateRelatedRecipePrices } from '@/lib/price-history'
 
 export async function GET(
   request: NextRequest,
@@ -23,6 +24,7 @@ export async function GET(
         category: { select: { id: true, name: true, color: true } },
         purchaseUnit: { select: { id: true, name: true, symbol: true } },
         usageUnit: { select: { id: true, name: true, symbol: true } },
+        supplier: { select: { id: true, name: true, contactName: true, email: true, phone: true } },
         _count: { select: { recipeIngredients: true } },
         recipeIngredients: {
           select: {
@@ -93,7 +95,8 @@ export async function PUT(
       categoryId,
       purchaseUnitId,
       usageUnitId,
-      conversionFactor
+      conversionFactor,
+      supplierId
     } = await request.json()
 
     console.log('PUT /api/ingredients/[id] - Request data:', {
@@ -154,6 +157,12 @@ export async function PUT(
     const costPerUnit = purchasePrice / (packageSize * conversionFactor)
     console.log('PUT /api/ingredients/[id] - Calculated costPerUnit:', costPerUnit)
 
+    // Check for cost changes to track price history
+    const oldCostPerUnit = existingIngredient.costPerUnit
+    const oldPurchasePrice = existingIngredient.purchasePrice
+    const costChanged = Math.abs(costPerUnit - oldCostPerUnit) > Math.max(oldCostPerUnit * 0.01, 100) // 1% or 100 currency units
+    const purchasePriceChanged = Math.abs(purchasePrice - oldPurchasePrice) > Math.max(oldPurchasePrice * 0.01, 100)
+
     const ingredient = await prisma.ingredient.update({
       where: { id: ingredientId },
       data: {
@@ -166,7 +175,8 @@ export async function PUT(
         costPerUnit,
         categoryId: categoryId || null,
         purchaseUnitId,
-        usageUnitId
+        usageUnitId,
+        supplierId: supplierId || null
       },
       include: {
         category: {
@@ -189,9 +199,57 @@ export async function PUT(
             name: true,
             symbol: true
           }
+        },
+        supplier: {
+          select: {
+            id: true,
+            name: true,
+            contactName: true,
+            email: true,
+            phone: true
+          }
         }
       }
     })
+
+    // Record price history and update related recipes if costs changed
+    if (costChanged || purchasePriceChanged) {
+      try {
+        // Record cost per unit change
+        if (costChanged) {
+          await recordIngredientPriceChange({
+            ingredientId,
+            oldPrice: oldCostPerUnit,
+            newPrice: costPerUnit,
+            changeType: 'cost_per_unit',
+            businessId,
+          })
+        }
+
+        // Record purchase price change
+        if (purchasePriceChanged) {
+          await recordIngredientPriceChange({
+            ingredientId,
+            oldPrice: oldPurchasePrice,
+            newPrice: purchasePrice,
+            changeType: 'purchase_price',
+            businessId,
+          })
+        }
+
+        // Update related recipe prices (chain rule)
+        if (costChanged) {
+          await updateRelatedRecipePrices(
+            ingredientId, 
+            businessId, 
+            `Ingredient "${name}" cost changed from ${oldCostPerUnit.toLocaleString('id-ID', { style: 'currency', currency: 'IDR' })} to ${costPerUnit.toLocaleString('id-ID', { style: 'currency', currency: 'IDR' })}`
+          )
+        }
+      } catch (priceHistoryError) {
+        console.error('Failed to record ingredient price history or update related recipes:', priceHistoryError)
+        // Continue without failing the request
+      }
+    }
 
     // Log activity
     await prisma.activityLog.create({

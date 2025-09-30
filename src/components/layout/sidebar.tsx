@@ -8,27 +8,89 @@ import { useSession, signOut } from 'next-auth/react'
 import {
   LogOut,
   ChevronDown,
-  ChevronRight
+  ChevronRight,
 } from 'lucide-react'
+import {
+  DashboardIcon,
+  Component1Icon,
+  FileTextIcon,
+  TokensIcon,
+  StarIcon,
+  GearIcon,
+  PersonIcon,
+  ExitIcon,
+  HamburgerMenuIcon,
+  Cross1Icon
+} from '@radix-ui/react-icons'
 import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuItem,
+  SidebarMenuButton,
+  SidebarMenuSub,
+  SidebarMenuSubItem,
+  SidebarMenuSubButton,
+  SidebarGroup,
+  SidebarGroupLabel,
   useSidebar,
 } from '@/components/ui/sidebar'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
+import { AnimatedTextAdvanced } from '../ui/animated-text'
 
 type NavItem = 
-  | { href: string; label: string; icon: string }
-  | { key: string; label: string; icon: string; submenu: { href: string; label: string }[] }
+  | { href: string; label: string; icon: React.ComponentType<{ className?: string }> }
+  | { key: string; label: string; icon: React.ComponentType<{ className?: string }>; submenu: { href: string; label: string }[] }
 
 export function AppSidebar() {
   const { data: session } = useSession()
   const pathname = usePathname()
   const [bizInfo, setBizInfo] = useState<{ name: string; address?: string; logo?: string } | null>(null)
   const [expandedMenus, setExpandedMenus] = useState<string[]>([])
-  const { collapsed } = useSidebar()
+  const { collapsed, toggle } = useSidebar()
+
+  // Load sidebar state from localStorage
+  useEffect(() => {
+    const savedCollapsed = localStorage.getItem('sidebar-collapsed')
+    const savedExpandedMenus = localStorage.getItem('sidebar-expanded-menus')
+    
+    if (savedCollapsed !== null) {
+      const isCollapsed = JSON.parse(savedCollapsed)
+      if (isCollapsed !== collapsed) {
+        toggle()
+      }
+    }
+    
+    if (savedExpandedMenus) {
+      setExpandedMenus(JSON.parse(savedExpandedMenus))
+    }
+  }, [])
+
+  // Save sidebar state to localStorage
+  useEffect(() => {
+    localStorage.setItem('sidebar-collapsed', JSON.stringify(collapsed))
+  }, [collapsed])
+
+  useEffect(() => {
+    localStorage.setItem('sidebar-expanded-menus', JSON.stringify(expandedMenus))
+  }, [expandedMenus])
+
+  // Keyboard shortcuts
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      // Toggle sidebar with Ctrl/Cmd + B
+      if ((event.ctrlKey || event.metaKey) && event.key === 'b') {
+        event.preventDefault()
+        toggle()
+      }
+    }
+
+    document.addEventListener('keydown', handleKeyDown)
+    return () => document.removeEventListener('keydown', handleKeyDown)
+  }, [toggle])
 
   useEffect(() => {
     // Fetch business info to display in Informasi Aplikasi
@@ -58,20 +120,21 @@ export function AppSidebar() {
   }, [pathname])
 
   const navItems: NavItem[] = [
-    { href: '/dashboard', label: 'Dashboard', icon: '📊' },
-    { href: '/ingredients', label: 'Bahan Baku', icon: '🥬' },
-    { href: '/recipes', label: 'Resep', icon: '📝' },
+    { href: '/dashboard', label: 'Dashboard', icon: DashboardIcon },
+    { href: '/ingredients', label: 'Bahan Baku', icon: Component1Icon },
+    { href: '/suppliers', label: 'Supplier', icon: PersonIcon },
+    { href: '/recipes', label: 'Resep', icon: FileTextIcon },
     {
       key: 'price-manager',
       label: 'Price Manager',
-      icon: '💰',
+      icon: TokensIcon,
       submenu: [
         { href: '/price/price-manager', label: 'Base Price Manager' },
         { href: '/price/channel-price-manager', label: 'Channel Price Manager' }
       ]
     },
-    { href: '/subscription', label: 'Subscription', icon: '👑' },
-    { href: '/settings', label: 'Pengaturan', icon: '⚙️' }
+    { href: '/subscription', label: 'Subscription', icon: StarIcon },
+    { href: '/settings', label: 'Pengaturan', icon: GearIcon }
   ]
 
   const toggleMenu = (key: string) => {
@@ -86,137 +149,153 @@ export function AppSidebar() {
 
   const isActive = (href: string) => pathname === href || pathname.startsWith(href + '/')
 
-  const hasSubmenu = (item: NavItem): item is { key: string; label: string; icon: string; submenu: { href: string; label: string }[] } => {
+  const hasSubmenu = (item: NavItem): item is { key: string; label: string; icon: React.ComponentType<{ className?: string }>; submenu: { href: string; label: string }[] } => {
     return 'submenu' in item
   }
 
   return (
-    <Sidebar>
-      <SidebarContent>
-        {/* Business Info */}
-        <div className="flex items-center gap-3 p-4 border-b border-border">
-          <div className="flex-shrink-0">
-            {bizInfo?.logo ? (
-              <Image
-                src={bizInfo.logo}
-                alt="Business Logo"
-                width={40}
-                height={40}
-                className="h-10 w-10 rounded-lg object-cover"
-              />
-            ) : (
-              <div className="h-10 w-10 rounded-lg bg-gradient-to-br from-accent to-accent/80 flex items-center justify-center text-white font-bold text-lg">
-                {bizInfo?.name?.charAt(0) || 'B'}
+    <Sidebar role="navigation" aria-label="Main navigation">
+      <SidebarHeader>
+        {/* Business Info & Toggle */}
+        <div className="flex items-center justify-between px-2">
+          <div className="flex items-center gap-3">
+            <div className="flex-shrink-0">
+              <div className="relative h-10 w-10">
+                <Image
+                  src="/Icons/RacikResep Icon.png"
+                  alt="RacikResep logo"
+                  fill
+                  sizes="40px"
+                  className="rounded-lg object-cover"
+                />
+              </div>
+            </div>
+            {!collapsed && (
+              <div className="flex-1 min-w-0">
+                <AnimatedTextAdvanced
+                  text="RacikResep"
+                  staggerDelay={200}
+                  blurAmount={8}
+                  slideUpDistance={48}
+                />
+                <p className="text-xs text-muted-foreground truncate">
+                  COGS & Pricing
+                </p>
               </div>
             )}
           </div>
-          <div className="flex-1 min-w-0">
-            <h3 className="text-sm font-semibold text-foreground truncate">
-              {bizInfo?.name || 'Business Name'}
-            </h3>
-            <p className="text-xs text-muted-foreground truncate">
-              COGS & Pricing
-            </p>
-          </div>
+          
+          {/* Toggle Button */}
+          <SidebarMenuButton
+            onClick={toggle}
+            tooltip={collapsed ? "Expand sidebar (⌘B)" : "Collapse sidebar (⌘B)"}
+            className="h-8 w-8 p-0 hover:bg-[var(--gray-4)]"
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            aria-expanded={!collapsed}
+          >
+          </SidebarMenuButton>
         </div>
+      </SidebarHeader>
 
-        {/* Navigation */}
-        <nav className="flex-1 p-4 space-y-1">
-          {navItems.map((item) => {
-            if (hasSubmenu(item)) {
-              // Submenu item
-              const expanded = isMenuExpanded(item.key)
-              const hasActiveChild = item.submenu.some(sub => isActive(sub.href))
-              
-              return (
-                <div key={item.key}>
-                  <button
-                    onClick={() => toggleMenu(item.key)}
-                    className={cn(
-                      "w-full flex items-center justify-between gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors",
-                      hasActiveChild
-                        ? "bg-accent text-accent-foreground"
-                        : "text-muted-foreground hover:text-foreground hover:bg-accent/50"
+      <SidebarContent>
+        <SidebarGroup>
+          <SidebarMenu>
+            {navItems.map((item) => {
+              if (hasSubmenu(item)) {
+                // Submenu item
+                const expanded = isMenuExpanded(item.key)
+                const hasActiveChild = item.submenu.some(sub => isActive(sub.href))
+                const IconComponent = item.icon
+                
+                return (
+                  <SidebarMenuItem key={item.key}>
+                    <SidebarMenuButton
+                      onClick={() => toggleMenu(item.key)}
+                      isActive={hasActiveChild}
+                      tooltip={collapsed ? item.label : undefined}
+                      className="w-full"
+                      aria-expanded={expanded}
+                      aria-controls={`submenu-${item.key}`}
+                      aria-label={`${item.label} menu`}
+                    >
+                      <div className="flex items-center gap-2">
+                        <IconComponent className="h-4 w-4" />
+                        {!collapsed && <span>{item.label}</span>}
+                      </div>
+                      {!collapsed && (
+                        expanded ? (
+                          <ChevronDown className="h-4 w-4" />
+                        ) : (
+                          <ChevronRight className="h-4 w-4" />
+                        )
+                      )}
+                    </SidebarMenuButton>
+                    
+                    {expanded && !collapsed && (
+                      <SidebarMenuSub id={`submenu-${item.key}`} role="group" aria-labelledby={`menu-${item.key}`}>
+                        {item.submenu.map((subItem) => (
+                          <SidebarMenuSubItem key={subItem.href}>
+                            <SidebarMenuSubButton asChild isActive={isActive(subItem.href)}>
+                              <Link href={subItem.href} aria-label={`Navigate to ${subItem.label}`}>
+                                {subItem.label}
+                              </Link>
+                            </SidebarMenuSubButton>
+                          </SidebarMenuSubItem>
+                        ))}
+                      </SidebarMenuSub>
                     )}
-                  >
-                    <div className="flex items-center gap-3">
-                      <span className="text-lg">{item.icon}</span>
-                      <span>{item.label}</span>
-                    </div>
-                    {expanded ? (
-                      <ChevronDown className="h-4 w-4" />
-                    ) : (
-                      <ChevronRight className="h-4 w-4" />
-                    )}
-                  </button>
-                  
-                  {expanded && (
-                    <div className="ml-6 mt-1 space-y-1">
-                      {item.submenu.map((subItem) => (
-                        <Link
-                          key={subItem.href}
-                          href={subItem.href}
-                          className={cn(
-                            "block px-3 py-2 rounded-lg text-sm transition-colors",
-                            isActive(subItem.href)
-                              ? "bg-accent/50 text-accent-foreground font-medium"
-                              : "text-muted-foreground hover:text-foreground hover:bg-accent/25"
-                          )}
-                        >
-                          {subItem.label}
-                        </Link>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )
-            } else {
-              // Regular menu item
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={cn(
-                    "flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors",
-                    isActive(item.href)
-                      ? "bg-accent text-accent-foreground"
-                      : "text-muted-foreground hover:text-foreground hover:bg-accent/50"
-                  )}
-                >
-                  <span className="text-lg">{item.icon}</span>
-                  <span>{item.label}</span>
-                </Link>
-              )
-            }
-          })}
-        </nav>
+                  </SidebarMenuItem>
+                )
+              } else {
+                // Regular menu item
+                const IconComponent = item.icon
+                const href = item.href
+                return (
+                  <SidebarMenuItem key={href}>
+                    <SidebarMenuButton asChild isActive={isActive(href)} tooltip={collapsed ? item.label : undefined}>
+                      <Link href={href} className="flex items-center gap-2" aria-label={`Navigate to ${item.label}`}>
+                        <IconComponent className="h-4 w-4" />
+                        {!collapsed && <span>{item.label}</span>}
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                )
+              }
+            })}
+          </SidebarMenu>
+        </SidebarGroup>
       </SidebarContent>
 
       {/* User Section */}
       <SidebarFooter>
-        <div className="p-4 border-t border-border">
-          <div className="flex items-center gap-3">
-            <div className="h-8 w-8 rounded-full bg-accent flex items-center justify-center text-accent-foreground text-sm font-medium">
-              {session?.user?.name?.charAt(0) || 'U'}
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <div className="flex items-center gap-2 px-2 py-1">
+              <div className="h-8 w-8 rounded-full bg-gradient-to-br from-purple-500 to-purple-600 flex items-center justify-center text-white text-sm font-medium">
+                <PersonIcon className="h-4 w-4" />
+              </div>
+              {!collapsed && (
+                <>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium text-foreground truncate">
+                      {session?.user?.name || 'User'}
+                    </p>
+                    <p className="text-xs text-muted-foreground truncate">
+                      {session?.user?.email || 'user@example.com'}
+                    </p>
+                  </div>
+                  <SidebarMenuButton
+                    onClick={() => signOut()}
+                    tooltip="Sign out"
+                    className="h-8 w-8 p-0"
+                  >
+                    <ExitIcon className="h-4 w-4" />
+                  </SidebarMenuButton>
+                </>
+              )}
             </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-foreground truncate">
-                {session?.user?.name || 'User'}
-              </p>
-              <p className="text-xs text-muted-foreground truncate">
-                {session?.user?.email || 'user@example.com'}
-              </p>
-            </div>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => signOut()}
-              className="text-muted-foreground hover:text-foreground hover:bg-accent/50"
-            >
-              <LogOut className="h-4 w-4" />
-            </Button>
-          </div>
-        </div>
+          </SidebarMenuItem>
+        </SidebarMenu>
       </SidebarFooter>
     </Sidebar>
   )

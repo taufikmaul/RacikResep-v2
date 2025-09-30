@@ -94,6 +94,16 @@ export async function POST(
       }
     }
 
+      // Update COGS and margin for all recipes that use this ingredient, and record in price history
+    try {
+      const { updateRelatedRecipePrices } = await import('@/lib/price-history')
+      await updateRelatedRecipePrices(ingredientId, businessId, `Ingredient price update`)
+      console.log('COGS and margin update (with price history) completed for all affected recipes')
+    } catch (error) {
+      console.error('Error updating recipe COGS and margin with price history:', error)
+      // Continue even if update fails
+    }
+
     return NextResponse.json({
       success: true,
       ingredient: updatedIngredient,

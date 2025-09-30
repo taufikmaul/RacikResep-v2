@@ -31,7 +31,7 @@ import { ChannelPriceDialog } from '@/components/recipes/channel-price-dialog'
 import { ChannelPriceHistoryDialog } from '@/components/recipes/channel-price-history-dialog'
 import { ChannelBulkActions } from '@/components/recipes/channel-bulk-actions'
 import { SalesChannelPriceHistoryDialog } from '@/components/recipes/sales-channel-price-history-dialog'
-import { SALES_CHANNEL_ICONS } from '@/components/ui/sales-channel-icon-selector'
+import { SALES_CHANNEL } from '@/components/ui/sales-channel-icon-selector'
 import { 
   DropdownMenu,
   DropdownMenuContent,
@@ -113,13 +113,13 @@ export default function ChannelPriceManagerPage() {
 
   const selectedRecipes = recipes.filter(r => selectedIds.includes(r.id))
 
-  // Helper function to get sales channel icon
-  const getSalesChannelIcon = (channelId: string) => {
-    const channel = salesChannels.find(c => c.id === channelId)
+  // Helper function to get sales channel name
+  const getSalesChannel = (channelName: string) => {
+    const channel = salesChannels.find(c => c.id === channelName)
     if (!channel) return null
     
-    const iconData = SALES_CHANNEL_ICONS.find(icon => icon.id === channel.icon)
-    return iconData || SALES_CHANNEL_ICONS.find(icon => icon.id === 'other')
+    const nameData = SALES_CHANNEL.find(sc => sc.name === channel.name)
+    return nameData || SALES_CHANNEL.find(sc => sc.name === 'other')
   }
 
   useEffect(() => {
@@ -523,7 +523,7 @@ export default function ChannelPriceManagerPage() {
           <div className="flex items-center gap-1">
             {salesChannels.map(channel => {
               const channelPrice = recipe.channelPrices?.[channel.id]
-              const iconData = getSalesChannelIcon(channel.id)
+              const scData = getSalesChannel(channel.name)
               return (
                 <HoverCard key={channel.id}>
                   <HoverCardTrigger asChild>
@@ -531,9 +531,9 @@ export default function ChannelPriceManagerPage() {
                       className={`w-6 h-6 rounded-full flex items-center justify-center text-white text-xs cursor-pointer transition-all duration-200 ${
                         channelPrice ? 'opacity-100 hover:scale-110' : 'opacity-30'
                       }`}
-                      style={{ backgroundColor: iconData?.color || '#6B7280' }}
+                      style={{ backgroundColor: scData?.color || '#6B7280' }}
                     >
-                      {iconData?.icon || '🏢'}
+                      {scData?.name || '🏢'}
                     </div>
                   </HoverCardTrigger>
                   <HoverCardContent className="w-80">
@@ -541,9 +541,9 @@ export default function ChannelPriceManagerPage() {
                       <div className="flex items-center gap-3">
                         <div 
                           className="w-8 h-8 rounded-full flex items-center justify-center text-white text-sm"
-                          style={{ backgroundColor: iconData?.color || '#6B7280' }}
+                          style={{ backgroundColor: scData?.color || '#6B7280' }}
                         >
-                          {iconData?.icon || '🏢'}
+                          {scData?.name || '🏢'}
                         </div>
                         <div>
                           <h4 className="font-semibold text-gray-900">{channel.name}</h4>
@@ -611,19 +611,19 @@ export default function ChannelPriceManagerPage() {
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               {salesChannels.map(channel => {
-                const iconData = getSalesChannelIcon(channel.id)
+                const scData = getSalesChannel(channel.name)
                 return (
                   <DropdownMenuItem 
                     key={channel.id}
                     onClick={() => handleViewChannelPriceHistory(recipe, channel.id, channel.name)}
                   >
                     <div className="flex items-center gap-2">
-                      {iconData && (
+                      {scData && (
                         <div 
                           className="w-4 h-4 rounded-full flex items-center justify-center text-white text-xs"
-                          style={{ backgroundColor: iconData.color }}
+                          style={{ backgroundColor: scData.color }}
                         >
-                          {iconData.icon}
+                          {scData.name || 'Other'}
                         </div>
                       )}
                       <span className="truncate">{channel.name} History</span>
@@ -683,7 +683,7 @@ export default function ChannelPriceManagerPage() {
           <div className="flex items-center gap-2">
             {salesChannels.map(channel => {
               const channelPrice = recipe.channelPrices?.[channel.id]
-              const iconData = getSalesChannelIcon(channel.id)
+              const scData = getSalesChannel(channel.name)
               return (
                 <HoverCard key={channel.id}>
                   <HoverCardTrigger asChild>
@@ -691,9 +691,9 @@ export default function ChannelPriceManagerPage() {
                       className={`w-8 h-8 rounded-full flex items-center justify-center text-white text-sm cursor-pointer transition-all duration-200 ${
                         channelPrice ? 'opacity-100 hover:scale-110' : 'opacity-30'
                       }`}
-                      style={{ backgroundColor: iconData?.color || '#6B7280' }}
+                      style={{ backgroundColor: scData?.color || '#6B7280' }}
                     >
-                      {iconData?.icon || '🏢'}
+                      {scData?.name || 'Other'}
                     </div>
                   </HoverCardTrigger>
                   <HoverCardContent className="w-80">
@@ -701,9 +701,9 @@ export default function ChannelPriceManagerPage() {
                       <div className="flex items-center gap-3">
                         <div 
                           className="w-8 h-8 rounded-full flex items-center justify-center text-white text-sm"
-                          style={{ backgroundColor: iconData?.color || '#6B7280' }}
+                          style={{ backgroundColor: scData?.color || '#6B7280' }}
                         >
-                          {iconData?.icon || '🏢'}
+                          {scData?.name || 'Other'}
                         </div>
                         <div>
                           <h4 className="font-semibold text-gray-900">{channel.name}</h4>
@@ -777,19 +777,19 @@ export default function ChannelPriceManagerPage() {
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             {salesChannels.map(channel => {
-              const iconData = getSalesChannelIcon(channel.id)
+              const scData = getSalesChannel(channel.name)
               return (
                 <DropdownMenuItem 
                   key={channel.id}
                   onClick={() => handleViewChannelPriceHistory(recipe, channel.id, channel.name)}
                 >
                   <div className="flex items-center gap-2">
-                    {iconData && (
+                    {scData && (
                       <div 
                         className="w-4 h-4 rounded-full flex items-center justify-center text-white text-xs"
-                        style={{ backgroundColor: iconData.color }}
+                        style={{ backgroundColor: scData.color }}
                       >
-                        {iconData.icon}
+                        {scData.name || 'Other'}
                       </div>
                     )}
                     <span className="truncate">{channel.name} History</span>
@@ -876,6 +876,7 @@ export default function ChannelPriceManagerPage() {
           renderItemCard={renderRecipeCard}
           selectedItems={selectedIds}
           onSelectionChange={setSelectedIds}
+          minSearchLength={3}
           bulkActions={
             <ChannelBulkActions
               data={getPaginatedRecipes()}

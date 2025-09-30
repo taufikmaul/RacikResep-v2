@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
 import { Modal } from '@/components/ui/modal'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Loader2 } from 'lucide-react'
@@ -282,12 +283,12 @@ export function IngredientDialog({ ingredient, isOpen, onClose, onSave }: Ingred
                 <label className="block text-sm font-semibold mb-2 text-gray-700">
                   Deskripsi (opsional)
                 </label>
-                <textarea
+                <Textarea
                   value={formData.description}
                   onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                   rows={3}
-                  className="w-full rounded-lg px-3 py-2 text-sm border-2 border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all duration-200 resize-none"
-                  placeholder="Deskripsi singkat tentang bahan baku"
+                  placeholder="Deskripsi bahan (opsional)"
+                  resize="none"
                 />
               </div>
 
@@ -345,28 +346,25 @@ export function IngredientDialog({ ingredient, isOpen, onClose, onSave }: Ingred
                 <label className="block text-sm font-semibold mb-2 text-gray-700">
                   Harga Beli
                 </label>
-                <div className="relative">
-                  <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 font-medium">Rp</span>
-                  <Input
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    value={formData.purchasePrice.toString()}
-                    onChange={(e) => {
-                      const value = e.target.value
-                      if (value === '' || value === '0') {
-                        setFormData({ ...formData, purchasePrice: 0 })
-                      } else {
-                        const parsed = parseFloat(value)
-                        if (!isNaN(parsed) && parsed >= 0) {
-                          setFormData({ ...formData, purchasePrice: parsed })
-                        }
+                <Input
+                  currency
+                  type="number"
+                  step="1"
+                  min="0"
+                  value={formData.purchasePrice.toString()}
+                  onChange={(e) => {
+                    const value = e.target.value
+                    if (value === '' || value === '0') {
+                      setFormData({ ...formData, purchasePrice: 0 })
+                    } else {
+                      const parsed = parseFloat(value)
+                      if (!isNaN(parsed) && parsed >= 0) {
+                        setFormData({ ...formData, purchasePrice: parsed })
                       }
-                    }}
-                    className="h-11 border-2 border-gray-200 focus:border-green-500 focus:ring-2 focus:ring-green-200 transition-all duration-200 rounded-lg pl-10"
-                    placeholder="0.00"
-                  />
-                </div>
+                    }
+                  }}
+                  placeholder="0"
+                />
               </div>
 
               <div>

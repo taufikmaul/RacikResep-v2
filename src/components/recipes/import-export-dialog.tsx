@@ -4,6 +4,7 @@ import { useState, useRef } from 'react'
 import { Modal } from '@/components/ui/modal'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { Download, Upload, FileText, AlertCircle, CheckCircle, XCircle } from 'lucide-react'
 import toast from 'react-hot-toast'
 
@@ -150,34 +151,29 @@ export function ImportExportDialog({ isOpen, onClose, onImportComplete }: Import
                 <CardTitle className="text-base">Upload File CSV</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div
-                  className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-blue-400 transition-colors"
-                  onDrop={handleFileDrop}
-                  onDragOver={handleDragOver}
-                >
-                  <Upload className="mx-auto h-12 w-12 text-gray-400 mb-4" />
-                  <p className="text-gray-600 mb-2">
-                    Drag and drop file CSV di sini, atau
-                  </p>
-                  <Button
-                    variant="outline"
-                    onClick={() => fileInputRef.current?.click()}
-                    disabled={importing}
-                  >
-                    Pilih File
-                  </Button>
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept=".csv"
-                    onChange={handleFileSelect}
-                    className="hidden"
-                  />
-                </div>
+                <Input
+                  ref={fileInputRef}
+                  type="file"
+                  accept=".csv"
+                  dropArea={true}
+                  dropAreaText="Import Resep dari CSV - Drag & drop file atau klik untuk pilih"
+                  acceptedFileTypes=".csv,text/csv"
+                  maxFileSize={10 * 1024 * 1024} // 10MB
+                  onChange={handleFileSelect}
+                  onFileSelect={(files) => {
+                    if (files && files.length > 0) {
+                      const event = {
+                        target: { files }
+                      } as React.ChangeEvent<HTMLInputElement>
+                      handleFileSelect(event)
+                    }
+                  }}
+                  disabled={importing}
+                />
 
                 <div className="text-center">
                   <Button
-                    variant="outline"
+                    variant="ghost"
                     size="sm"
                     onClick={handleTemplateDownload}
                     className="text-blue-600 hover:text-blue-700"

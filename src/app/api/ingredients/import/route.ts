@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
+import { generateSku } from '@/lib/sku'
 
 // Simple CSV parser supporting quoted fields and commas
 function parseCSV(text: string): string[][] {
@@ -35,8 +36,8 @@ function parseCSV(text: string): string[][] {
   pushField()
   // if anything in row, push
   if (row.length) pushRow()
-  // remove possible trailing empty last row
-  return rows.filter(r => r.some(c => c.trim() !== ''))
+  // remove possible trailing empty last row and information rows starting with #
+  return rows.filter(r => r.some(c => c.trim() !== '') && !r[0]?.trim().startsWith('#'))
 }
 
 export async function POST(request: NextRequest) {
@@ -59,10 +60,21 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'CSV is empty' }, { status: 400 })
     }
 
-    // Expect headers as in template
-    const headers = rows[0].map(h => h.trim().toLowerCase())
+    // Filter out information columns (starting with #) and normalize headers
+    const rawHeaders = rows[0]
+    const validColumnIndices: number[] = []
+    const headers: string[] = []
+    
+    rawHeaders.forEach((header, index) => {
+      if (!header.trim().startsWith('#')) {
+        validColumnIndices.push(index)
+        const normalizedHeader = header.trim().replace(/\s*\*\s*$/, '').toLowerCase().replace(/\s+/g, '')
+        headers.push(normalizedHeader)
+      }
+    })
+
     const requiredHeaders = [
-      'name','description','categoryname','purchaseprice','packagesize','purchaseunitname','purchaseunitsymbol','usageunitname','usageunitsymbol','conversionfactor'
+      'name','description','categoryname','purchaseprice','packagesize','purchaseunitname','usageunitname','conversionfactor'
     ]
     const missing = requiredHeaders.filter(h => !headers.includes(h))
     if (missing.length > 0) {
@@ -76,7 +88,10 @@ export async function POST(request: NextRequest) {
     const errors: { row: number; error: string }[] = []
 
     for (let r = 1; r < rows.length; r++) {
-      const cols = rows[r]
+      const rawCols = rows[r]
+      // Filter columns to only include valid ones (non-information columns)
+      const cols = validColumnIndices.map(index => rawCols[index] || '')
+      
       try {
         const name = cols[idx('name')]?.trim()
         if (!name) { throw new Error('name is required') }
@@ -85,10 +100,12 @@ export async function POST(request: NextRequest) {
         const purchasePrice = parseFloat(cols[idx('purchaseprice')] || '')
         const packageSize = parseFloat(cols[idx('packagesize')] || '')
         const purchaseUnitName = cols[idx('purchaseunitname')]?.trim() || ''
-        const purchaseUnitSymbol = cols[idx('purchaseunitsymbol')]?.trim() || ''
         const usageUnitName = cols[idx('usageunitname')]?.trim() || ''
-        const usageUnitSymbol = cols[idx('usageunitsymbol')]?.trim() || ''
         const conversionFactor = parseFloat(cols[idx('conversionfactor')] || '')
+        
+        // Auto-generate unit symbols from names if not provided
+        const purchaseUnitSymbol = purchaseUnitName.toLowerCase()
+        const usageUnitSymbol = usageUnitName.toLowerCase()
 
         if (!isFinite(purchasePrice) || purchasePrice <= 0) throw new Error('invalid purchasePrice')
         if (!isFinite(packageSize) || packageSize <= 0) throw new Error('invalid packageSize')
@@ -105,16 +122,84 @@ export async function POST(request: NextRequest) {
           categoryId = category.id
         }
 
-        // Resolve or create units
-        const findUnit = async (name: string, symbol: string, type: 'purchase' | 'usage') => {
-          let unit = await prisma.unit.findFirst({ where: { businessId, type, OR: [{ name }, { symbol }] } })
-          if (!unit) {
-            unit = await prisma.unit.create({ data: { name, symbol: symbol || name, type, businessId } })
+        // Resolve or create units (unified system - no separate purchase/usage types)
+        const findOrCreateUnit = async (name: string, symbol: string) => {
+          const normalizedName = name.trim()
+          const normalizedSymbol = (symbol || name).trim()
+          
+          // First try to find by exact name match (case insensitive)
+          let unit = await prisma.unit.findFirst({ 
+            where: { 
+              businessId, 
+              name: normalizedName
+            } 
+          })
+          
+          // Filter for exact match if found
+          if (unit && unit.name.toLowerCase() !== normalizedName.toLowerCase()) {
+            unit = null
           }
+          
+          // If not found by name, try by symbol (case insensitive)
+          if (!unit) {
+            unit = await prisma.unit.findFirst({ 
+              where: { 
+                businessId, 
+                symbol: normalizedSymbol
+              } 
+            })
+            
+            // Filter for exact match if found
+            if (unit && unit.symbol?.toLowerCase() !== normalizedSymbol.toLowerCase()) {
+              unit = null
+            }
+          }
+          
+          // If still not found, try fuzzy matching for common variations
+          if (!unit) {
+            const commonVariations = [
+              normalizedName.replace(/s$/, ''), // Remove plural 's'
+              normalizedName + 's', // Add plural 's'
+              normalizedName.replace(/\s+/g, ''), // Remove spaces
+              normalizedName.replace(/-/g, ' '), // Replace hyphens with spaces
+              normalizedName.replace(/\./g, ''), // Remove dots
+            ]
+            
+            for (const variation of commonVariations) {
+              unit = await prisma.unit.findFirst({
+                where: {
+                  businessId,
+                  OR: [
+                    { 
+                      name: variation
+                    },
+                    { 
+                      symbol: variation
+                    }
+                  ]
+                }
+              })
+              if (unit) break
+            }
+          }
+          
+          // Create new unit if not found
+          if (!unit) {
+            unit = await prisma.unit.create({ 
+              data: { 
+                name: normalizedName, 
+                symbol: normalizedSymbol, 
+                type: 'general', 
+                businessId 
+              } 
+            })
+          }
+          
           return unit
         }
-        const purchaseUnit = await findUnit(purchaseUnitName, purchaseUnitSymbol, 'purchase')
-        const usageUnit = await findUnit(usageUnitName, usageUnitSymbol, 'usage')
+        
+        const purchaseUnit = await findOrCreateUnit(purchaseUnitName, purchaseUnitSymbol)
+        const usageUnit = await findOrCreateUnit(usageUnitName, usageUnitSymbol)
 
         const costPerUnit = purchasePrice / (packageSize * conversionFactor)
 
@@ -136,9 +221,13 @@ export async function POST(request: NextRequest) {
           })
           updated++
         } else {
+          // Generate SKU for new ingredient
+          const sku = await generateSku('ingredient', businessId)
+          
           await prisma.ingredient.create({
             data: {
               name,
+              sku,
               description,
               purchasePrice,
               packageSize,

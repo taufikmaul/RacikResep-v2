@@ -72,19 +72,7 @@ export function BulkActions<T extends { id: string }>({
   }
 
   const handleBulkDelete = () => {
-    setConfirmDialog({
-      open: true,
-      title: 'Hapus Item Terpilih',
-      description: `Apakah Anda yakin ingin menghapus ${selectedItems.length} item yang dipilih? Tindakan ini tidak dapat dibatalkan.`,
-      onConfirm: async () => {
-        setIsProcessing(true)
-        try {
-          await onBulkDelete(selectedItems)
-        } finally {
-          setIsProcessing(false)
-        }
-      }
-    })
+    onBulkDelete(selectedItems)
   }
 
   const handleBulkExport = async () => {

@@ -23,16 +23,14 @@ export async function GET(_request: NextRequest) {
     })
 
     const headers = [
-      'name',
-      'description',
-      'categoryName',
-      'purchasePrice',
-      'packageSize',
-      'purchaseUnitName',
-      'purchaseUnitSymbol',
-      'usageUnitName',
-      'usageUnitSymbol',
-      'conversionFactor',
+      'Name *',
+      'Description',
+      'Category Name',
+      'Purchase Price *',
+      'Package Size *',
+      'Purchase Unit Name *',
+      'Usage Unit Name *',
+      'Conversion Factor *',
     ]
 
     const escape = (v: any) => {
@@ -53,9 +51,7 @@ export async function GET(_request: NextRequest) {
         escape(it.purchasePrice),
         escape(it.packageSize),
         escape(it.purchaseUnit?.name || ''),
-        escape(it.purchaseUnit?.symbol || ''),
         escape(it.usageUnit?.name || ''),
-        escape(it.usageUnit?.symbol || ''),
         escape(it.conversionFactor),
       ]
       lines.push(row.join(','))

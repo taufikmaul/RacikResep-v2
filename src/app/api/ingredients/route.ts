@@ -30,12 +30,20 @@ export async function GET(request: NextRequest) {
     // Category filter parameter
     const category = searchParams.get('category') || ''
     
+    // Supplier filter parameter
+    const supplier = searchParams.get('supplier') || ''
+    
     // Build where clause
     const whereClause: any = { businessId }
     
     // Add category filter
     if (category) {
       whereClause.categoryId = category
+    }
+    
+    // Add supplier filter
+    if (supplier) {
+      whereClause.supplierId = supplier
     }
     
     // Add search filter
@@ -60,6 +68,13 @@ export async function GET(request: NextRequest) {
         },
         {
           usageUnit: {
+            is: {
+              name: { contains: search }
+            }
+          }
+        },
+        {
+          supplier: {
             is: {
               name: { contains: search }
             }
@@ -111,6 +126,15 @@ export async function GET(request: NextRequest) {
             id: true,
             name: true,
             symbol: true
+          }
+        },
+        supplier: {
+          select: {
+            id: true,
+            name: true,
+            contactName: true,
+            email: true,
+            phone: true
           }
         },
         _count: {
@@ -171,7 +195,8 @@ export async function POST(request: NextRequest) {
       categoryId,
       purchaseUnitId,
       usageUnitId,
-      conversionFactor
+      conversionFactor,
+      supplierId
     } = body
 
     // Validate required fields
@@ -235,6 +260,7 @@ export async function POST(request: NextRequest) {
         categoryId: categoryId || null,
         purchaseUnitId,
         usageUnitId,
+        supplierId: supplierId || null,
         businessId
       },
       include: {
@@ -257,6 +283,15 @@ export async function POST(request: NextRequest) {
             id: true,
             name: true,
             symbol: true
+          }
+        },
+        supplier: {
+          select: {
+            id: true,
+            name: true,
+            contactName: true,
+            email: true,
+            phone: true
           }
         }
       }

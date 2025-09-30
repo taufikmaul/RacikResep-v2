@@ -12,13 +12,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { ChevronLeft, ChevronRight, Search, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Search, ArrowUpDown, ArrowUp, ArrowDown, Info } from 'lucide-react'
+import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card'
 
 export interface Column<T> {
   key: string
   header: string
   sortable?: boolean
-  render?: (item: T) => React.ReactNode
+  render?: (item: T, searchTerm?: string) => React.ReactNode
   className?: string
 }
 
@@ -46,7 +47,9 @@ interface DataTableProps<T> {
   searchPlaceholder?: string
   emptyState?: React.ReactNode
   // Optional: render a mobile-friendly card for each item. If omitted, only the table view is shown.
-  renderItemCard?: (item: T) => React.ReactNode
+  renderItemCard?: (item: T, searchTerm?: string) => React.ReactNode
+  // Optional: separate data for mobile view. If not provided, uses the main data prop.
+  mobileData?: T[]
   // Bulk actions support
   bulkActions?: React.ReactNode
   // Selection support
@@ -54,6 +57,8 @@ interface DataTableProps<T> {
   onSelectionChange?: (selectedIds: string[]) => void
   // Filter controls support
   filterControls?: React.ReactNode
+  // Minimum search length
+  minSearchLength?: number
 }
 
 export function DataTable<T extends { id: string }>({
@@ -71,10 +76,12 @@ export function DataTable<T extends { id: string }>({
   searchPlaceholder = "Cari...",
   emptyState,
   renderItemCard,
+  mobileData,
   bulkActions,
   selectedItems = [],
   onSelectionChange,
-  filterControls
+  filterControls,
+  minSearchLength = 3
 }: DataTableProps<T>) {
   // Debounced search handling for better UX and to avoid excessive fetches
   const [internalSearch, setInternalSearch] = useState(searchTerm || '')
@@ -95,7 +102,11 @@ export function DataTable<T extends { id: string }>({
     setInternalSearch(value)
     if (debounceRef.current) clearTimeout(debounceRef.current)
     debounceRef.current = setTimeout(() => {
-      onSearchChange(value.trim())
+      const trimmedValue = value.trim()
+      // Only trigger search if the value is empty or meets minimum length requirement
+      if (trimmedValue === '' || trimmedValue.length >= minSearchLength) {
+        onSearchChange(trimmedValue)
+      }
     }, 300)
   }
   const handleSort = (columnKey: string) => {
@@ -128,7 +139,7 @@ export function DataTable<T extends { id: string }>({
     return (
       <div className="space-y-4">
         <Card>
-          <CardContent className="pt-6">
+          <CardContent>
             <div className="animate-pulse">
               <div className="h-10 bg-gray-200 rounded mb-4"></div>
               <div className="space-y-3">
@@ -146,55 +157,89 @@ export function DataTable<T extends { id: string }>({
   return (
     <div className="space-y-4">
       {/* Search and Filters - Sticky */}
-      <Card className="sticky top-2 sm:top-12 z-30 shadow-lg border-2 backdrop-blur-sm"  
+      <Card className="shadow-sm border-2 backdrop-blur-sm"  
       style={{ 
         background: "var(--color-panel-solid)/98", border: "1px solid var(--gray-6)"
       }}>
-        <CardContent className="pt-6">
+        <CardContent>
           <div className="space-y-4">
-            {/* Search Row */}
-            <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 sm:justify-between">
-              <div className="relative w-full sm:flex-1 sm:max-w-sm">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
-                <Input
-                  placeholder={searchPlaceholder}
-                  value={internalSearch || ''}
-                  onChange={(e) => handleSearchInput(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
+            {/* Search and Controls Row */}
+            <div className="flex flex-col justify-between lg:flex-row gap-4">
+              {/* Search */}
+              <div className="flex-1 max-w-sm">
+                <div className="relative">
+                  <Input
+                    placeholder={searchPlaceholder}
+                    value={internalSearch || ''}
+                    onChange={(e) => handleSearchInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        if (debounceRef.current) clearTimeout(debounceRef.current)
+                        const trimmedValue = (internalSearch || '').trim()
+                        if (trimmedValue === '' || trimmedValue.length >= minSearchLength) {
+                          onSearchChange(trimmedValue)
+                        }
+                      }
+                    }}
+                    onBlur={() => {
                       if (debounceRef.current) clearTimeout(debounceRef.current)
-                      onSearchChange((internalSearch || '').trim())
-                    }
-                  }}
-                  onBlur={() => {
-                    if (debounceRef.current) clearTimeout(debounceRef.current)
-                    onSearchChange((internalSearch || '').trim())
-                  }}
-                  className="pl-10"
-                />
+                      const trimmedValue = (internalSearch || '').trim()
+                      if (trimmedValue === '' || trimmedValue.length >= minSearchLength) {
+                        onSearchChange(trimmedValue)
+                      }
+                    }}
+                    startIcon={<Search className="h-4 w-4 text-gray-400" />}
+                    className={internalSearch && internalSearch.length > 0 && internalSearch.length < minSearchLength ? 'border-orange-300 focus:border-orange-500' : ''}
+                  />
+                  {internalSearch && internalSearch.length > 0 && internalSearch.length < minSearchLength && (
+                    <div className="absolute right-2 top-1/2 transform -translate-y-1/2">
+                      <HoverCard>
+                        <HoverCardTrigger>
+                          <Info className="h-4 w-4 text-orange-500 cursor-help" />
+                        </HoverCardTrigger>
+                        <HoverCardContent className="w-64">
+                          <div className="space-y-2">
+                            <h4 className="font-semibold text-sm">Minimum Pencarian</h4>
+                            <p className="text-sm text-gray-600">
+                              Masukkan minimal {minSearchLength} karakter untuk memulai pencarian.
+                            </p>
+                            <p className="text-xs text-gray-500">
+                              Saat ini: {internalSearch.length} karakter
+                            </p>
+                          </div>
+                        </HoverCardContent>
+                      </HoverCard>
+                    </div>
+                  )}
+                </div>
               </div>
-              <div className="flex items-center gap-2">
-                <span className="text-sm text-gray-600">Tampilkan:</span>
-                <Select value={pagination.limit.toString()} onValueChange={(value) => onLimitChange(parseInt(value))}>
-                  <SelectTrigger className="w-20">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="10">10</SelectItem>
-                    <SelectItem value="25">25</SelectItem>
-                    <SelectItem value="50">50</SelectItem>
-                    <SelectItem value="100">100</SelectItem>
-                  </SelectContent>
-                </Select>
+              
+              {/* Right side controls */}
+              <div className="flex flex-col items-center justify-between sm:flex-row gap-3">
+                {/* Filter Controls */}
+                {filterControls && (
+                  <div className="flex-shrink-0">
+                    {filterControls}
+                  </div>
+                )}
+                
+                {/* Items per page */}
+                <div className="flex items-center gap-2 flex-shrink-0">
+                  <span className="text-sm text-gray-600">Tampilkan:</span>
+                  <Select value={pagination.limit.toString()} onValueChange={(value) => onLimitChange(parseInt(value))}>
+                    <SelectTrigger className="w-20">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="10">10</SelectItem>
+                      <SelectItem value="25">25</SelectItem>
+                      <SelectItem value="50">50</SelectItem>
+                      <SelectItem value="100">100</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
             </div>
-            
-            {/* Filter Controls Row */}
-            {filterControls && (
-              <div className="border-t border-gray-200 pt-4">
-                {filterControls}
-              </div>
-            )}
           </div>
         </CardContent>
       </Card>
@@ -202,12 +247,19 @@ export function DataTable<T extends { id: string }>({
       {/* Cards on mobile (if provided) */}
       {renderItemCard && (
         <div className="sm:hidden">
-          {data.length > 0 ? (
+          {(mobileData || data).length > 0 ? (
             <div className="grid grid-cols-1 gap-3">
-              {data.map((item) => (
-                <Card key={item.id}>
+              {(mobileData || data).map((item) => (
+                <Card 
+                  key={item.id}
+                  className={`${
+                    (item as any).isVariant 
+                      ? 'bg-gray-50 border-gray-200' 
+                      : 'bg-white'
+                  }`}
+                >
                   <CardContent className="p-4">
-                    {renderItemCard(item)}
+                    {renderItemCard(item, searchTerm)}
                   </CardContent>
                 </Card>
               ))}
@@ -231,12 +283,12 @@ export function DataTable<T extends { id: string }>({
           {bulkActions}
           
           {data.length > 0 ? (
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto max-h-[70vh] overflow-y-auto">
               <table className="w-full">
-                <thead>
+                <thead className="sticky top-0 z-10">
                   <tr className="border-b border-gray-200 bg-gray-50">
                     {onSelectionChange && (
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-12">
+                      <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-12">
                         <div className="flex items-center justify-center">
                           <Checkbox
                             checked={selectedItems.length === data.length && data.length > 0}
@@ -254,7 +306,7 @@ export function DataTable<T extends { id: string }>({
                     {columns.map((column) => (
                       <th
                         key={column.key}
-                        className={`px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider ${
+                        className={`px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider ${
                           column.sortable ? 'cursor-pointer hover:bg-gray-100' : ''
                         } ${column.className || ''}`}
                         onClick={column.sortable ? () => handleSort(column.key) : undefined}
@@ -273,9 +325,16 @@ export function DataTable<T extends { id: string }>({
                   }} 
                 >
                   {data.map((item) => (
-                    <tr key={item.id} className="hover:bg-gray-50">
-                      {onSelectionChange && (
-                        <td className="px-6 py-4 whitespace-nowrap text-sm w-12">
+                    <tr 
+                      key={item.id} 
+                      className={`${
+                        (item as any).isVariant 
+                          ? 'bg-gray-50 hover:bg-gray-100' 
+                          : 'bg-white hover:bg-gray-50'
+                      }`}
+                    >
+                      {onSelectionChange && !(item as any).isVariant && (
+                        <td className="px-4 py-4 whitespace-nowrap text-sm w-12 align-top">
                           <div className="flex items-center justify-center">
                             <Checkbox
                               checked={selectedItems.includes(item.id)}
@@ -290,13 +349,20 @@ export function DataTable<T extends { id: string }>({
                           </div>
                         </td>
                       )}
+                      {onSelectionChange && (item as any).isVariant && (
+                        <td className="px-4 py-4 whitespace-nowrap text-sm w-12 align-top">
+                          <div className="flex items-center justify-center">
+                            {/* Empty cell for variants to maintain table alignment */}
+                          </div>
+                        </td>
+                      )}
                       {columns.map((column) => (
                         <td
                           key={column.key}
-                          className={`px-6 py-4 whitespace-nowrap text-sm ${column.className || ''}`}
+                          className={`px-4 py-4 whitespace-nowrap text-sm align-top ${column.className || ''}`}
                         >
                           {column.render 
-                            ? column.render(item)
+                            ? column.render(item, searchTerm)
                             : (item as any)[column.key]
                           }
                         </td>
@@ -321,7 +387,7 @@ export function DataTable<T extends { id: string }>({
       {/* Pagination */}
       {pagination.totalPages > 1 && (
         <Card>
-          <CardContent className="pt-6">
+          <CardContent>
             <div className="flex items-center justify-between">
               <div className="text-sm text-gray-600">
                 Menampilkan {((pagination.page - 1) * pagination.limit) + 1} - {Math.min(pagination.page * pagination.limit, pagination.totalCount)} dari {pagination.totalCount} data

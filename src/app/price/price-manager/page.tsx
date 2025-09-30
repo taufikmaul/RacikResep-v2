@@ -24,7 +24,7 @@ import toast from 'react-hot-toast'
 import { useDecimalSettings } from '@/hooks/useDecimalSettings'
 import { formatCurrency } from '@/lib/utils'
 import { PriceHistoryDialog } from '@/components/recipes/price-history-dialog'
-import { PriceUpdateDialog } from '@/components/recipes/price-update-dialog'
+import { EnhancedPriceUpdateDialog } from '@/components/recipes/enhanced-price-update-dialog'
 import { BulkPriceDialog } from '@/components/recipes/bulk-price-dialog'
 import { ImportExportDialog } from '@/components/recipes/import-export-dialog'
 import { ChannelPriceDialog } from '@/components/recipes/channel-price-dialog'
@@ -290,6 +290,7 @@ export default function RecipePriceManagerPage() {
     setShowChannelPrice(true)
   }
 
+
   const handleViewChannelPriceHistory = async (recipe: Recipe, channelId: string, channelName: string) => {
     if (!recipe) return
     try {
@@ -320,6 +321,7 @@ export default function RecipePriceManagerPage() {
     fetchRecipes()
     toast.success('Harga channel berhasil diperbarui')
   }
+
 
   // Update pagination when recipes or search changes
   useEffect(() => {
@@ -404,11 +406,11 @@ export default function RecipePriceManagerPage() {
           <Button
             onClick={() => handleUpdatePrice(recipe)}
             size="sm"
-            className="w-full"
+            className="w-full bg-purple-600 hover:bg-purple-700"
             disabled={!recipe}
           >
-            <DollarSign className="h-4 w-4 mr-2" />
-            Update Price
+            <Calculator className="h-4 w-4 mr-2" />
+            Advanced Price Calculator
           </Button>
           <Button
             onClick={() => handleChannelPrice(recipe)}
@@ -480,30 +482,32 @@ export default function RecipePriceManagerPage() {
         </div>
       </div>
       
-      <div className="flex gap-2">
-        <Button
-          onClick={() => handleUpdatePrice(recipe)}
-          size="sm"
-          className="flex-1"
-          disabled={!recipe}
-        >
-          <DollarSign className="h-4 w-4 mr-2" />
-          Update Price
-        </Button>
-        <Button
-          onClick={() => handleChannelPrice(recipe)}
-          size="sm"
-          className="flex-1"
-          disabled={!recipe}
-        >
-          <DollarSign className="h-4 w-4 mr-2" />
-          Channel Prices
-        </Button>
+      <div className="flex flex-col gap-2">
+        <div className="flex gap-2">
+          <Button
+            onClick={() => handleUpdatePrice(recipe)}
+            size="sm"
+            className="flex-1 bg-purple-600 hover:bg-purple-700"
+            disabled={!recipe}
+          >
+            <Calculator className="h-4 w-4 mr-2" />
+            Advanced Calculator
+          </Button>
+          <Button
+            onClick={() => handleChannelPrice(recipe)}
+            size="sm"
+            className="flex-1"
+            disabled={!recipe}
+          >
+            <DollarSign className="h-4 w-4 mr-2" />
+            Channel Prices
+          </Button>
+        </div>
         <Button
           onClick={() => handleViewPriceHistory(recipe)}
           variant="outline"
           size="sm"
-          className="flex-1"
+          className="w-full"
           disabled={!recipe}
         >
           <History className="h-4 w-4 mr-2" />
@@ -604,6 +608,7 @@ export default function RecipePriceManagerPage() {
           onLimitChange={handleLimitChange}
           searchPlaceholder="🔍 Cari resep berdasarkan nama, SKU, atau deskripsi..."
           renderItemCard={renderRecipeCard}
+          minSearchLength={3}
           emptyState={
             <div className="text-center py-8">
               <Calculator className="h-12 w-12 text-gray-400 mx-auto mb-4" />
@@ -647,9 +652,9 @@ export default function RecipePriceManagerPage() {
           />
         )}
 
-        {/* Price Update Dialog */}
+        {/* Enhanced Price Update Dialog */}
         {selectedRecipe && (
-          <PriceUpdateDialog
+          <EnhancedPriceUpdateDialog
             isOpen={showPriceUpdate}
             onClose={() => setShowPriceUpdate(false)}
             recipe={selectedRecipe}
@@ -677,6 +682,7 @@ export default function RecipePriceManagerPage() {
             priceHistory={channelPriceHistory}
           />
         )}
+
 
         {/* Import/Export Dialog */}
         <ImportExportDialog

@@ -3,9 +3,10 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 
-export async function POST(
+// Shared function for both POST and PUT methods
+async function updateRecipePrice(
   request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
+  params: Promise<{ id: string }>
 ) {
   try {
     console.log('Price update API called')
@@ -18,12 +19,16 @@ export async function POST(
 
     const businessId = session.user.business.id
     const { id: recipeId } = await params
-    const { newPrice, reason } = await request.json()
+    const body = await request.json()
+    const { newPrice, reason, sellingPrice, basePrice, profitMargin, marginType } = body
+    
+    // Support both old and new data formats
+    const priceToUpdate = newPrice || sellingPrice
     
     console.log('Request data:', { recipeId, newPrice, reason, businessId })
 
     // Validate input
-    if (typeof newPrice !== 'number' || newPrice <= 0) {
+    if (typeof priceToUpdate !== 'number' || priceToUpdate <= 0) {
       return NextResponse.json({ error: 'Invalid price' }, { status: 400 })
     }
 
@@ -50,21 +55,23 @@ export async function POST(
     const oldPrice = currentRecipe.sellingPrice
 
     // Calculate price changes
-    const priceChange = newPrice - oldPrice
-    const percentageChange = oldPrice > 0 ? ((newPrice - oldPrice) / oldPrice) * 100 : 0
+    const priceChange = priceToUpdate - oldPrice
+    const percentageChange = oldPrice > 0 ? ((priceToUpdate - oldPrice) / oldPrice) * 100 : 0
     const changeType = priceChange > 0 ? 'increase' : priceChange < 0 ? 'decrease' : 'no_change'
 
-    // Calculate new profit margin
-    const newProfitMargin = currentRecipe.cogsPerServing > 0 ? 
-      ((newPrice - currentRecipe.cogsPerServing) / newPrice) * 100 : 0
+    // Calculate new profit margin (use provided margin if available, otherwise calculate)
+    const newProfitMargin = profitMargin || (currentRecipe.cogsPerServing > 0 ? 
+      ((priceToUpdate - currentRecipe.cogsPerServing) / priceToUpdate) * 100 : 0)
 
     // Update recipe price
-    console.log('Updating recipe price...', { newPrice, newProfitMargin })
+    console.log('Updating recipe price...', { priceToUpdate, newProfitMargin })
     const updatedRecipe = await prisma.recipe.update({
       where: { id: recipeId },
       data: {
-        sellingPrice: newPrice,
+        sellingPrice: priceToUpdate,
         profitMargin: newProfitMargin,
+        basePrice: basePrice || currentRecipe.basePrice,
+        marginType: marginType || currentRecipe.marginType,
         updatedAt: new Date()
       }
     })
@@ -80,7 +87,7 @@ export async function POST(
       data: {
         recipeId: recipeId,
         oldPrice: oldPrice,
-        newPrice: newPrice,
+        newPrice: priceToUpdate,
         priceChange: priceChange,
         percentageChange: percentageChange,
         changeType: changeType,
@@ -95,7 +102,7 @@ export async function POST(
       await prisma.activityLog.create({
         data: {
           action: 'PRICE_UPDATE',
-          description: `Updated recipe price from ${oldPrice} to ${newPrice}`,
+          description: `Updated recipe price from ${oldPrice} to ${priceToUpdate}`,
           entityType: 'recipe',
           entityId: recipeId,
           userId: session.user.id
@@ -111,7 +118,7 @@ export async function POST(
       recipe: updatedRecipe,
       priceChange: {
         oldPrice,
-        newPrice,
+        newPrice: priceToUpdate,
         priceChange,
         percentageChange,
         changeType
@@ -134,4 +141,18 @@ export async function POST(
       { status: 500 }
     )
   }
+}
+
+export async function POST(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  return updateRecipePrice(request, params)
+}
+
+export async function PUT(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  return updateRecipePrice(request, params)
 }

@@ -6,14 +6,14 @@ import { DashboardLayout } from '@/components/layout/dashboard-layout'
 import { Button } from '@/components/ui/button'
 import { DataTable, Column, PaginationInfo } from '@/components/ui/data-table'
 import { BulkActions } from '@/components/ui/bulk-actions'
-import { Plus, Edit, Trash2, Package, Upload, Download, FileText } from 'lucide-react'
-import { IngredientDialog } from '@/components/ingredients/ingredient-dialog'
+import { Plus, Edit, Trash2, Package, Upload, Download, FileText, Loader2 } from 'lucide-react'
 import { IngredientImportDialog } from '@/components/ingredients/ingredient-import-dialog'
 import { PriceUpdateDialog } from '@/components/ingredients/price-update-dialog'
 import { CompactCsvUI } from '@/components/ingredients/compact-csv-ui'
 import { useDecimalSettings } from '@/hooks/useDecimalSettings'
 import { formatCurrency } from '@/lib/utils'
 import { ConfirmationDialog } from '@/components/ui/alert-dialog'
+import { HighlightText } from '@/lib/text-highlight'
 import {
   Select,
   SelectContent,
@@ -51,6 +51,11 @@ interface Ingredient {
     name: string
     symbol: string
   }
+  supplier?: {
+    id: string
+    name: string
+    contactName?: string
+  }
   createdAt: string
   updatedAt: string
 }
@@ -71,14 +76,20 @@ export default function IngredientsPage() {
     hasNext: false,
     hasPrev: false
   })
-  const [isDialogOpen, setIsDialogOpen] = useState(false)
-  const [editingIngredient, setEditingIngredient] = useState<Ingredient | null>(null)
   const [isImportOpen, setIsImportOpen] = useState(false)
   const [isPriceUpdateOpen, setIsPriceUpdateOpen] = useState(false)
   const [updatingIngredient, setUpdatingIngredient] = useState<Ingredient | null>(null)
   const [selectedItems, setSelectedItems] = useState<string[]>([])
   const [categories, setCategories] = useState<Array<{ id: string; name: string; color: string }>>([])
   const [selectedCategory, setSelectedCategory] = useState<string>('')
+  const [suppliers, setSuppliers] = useState<Array<{ id: string; name: string; contactName?: string }>>([])
+  const [selectedSupplier, setSelectedSupplier] = useState<string>('')
+  
+  // Loading states for async operations
+  const [deletingIngredient, setDeletingIngredient] = useState<string | null>(null)
+  const [bulkDeleting, setBulkDeleting] = useState(false)
+  const [bulkExporting, setBulkExporting] = useState(false)
+  const [bulkCategoryChanging, setBulkCategoryChanging] = useState(false)
 
   // Confirmation dialog state
   const [confirmDialog, setConfirmDialog] = useState<{
@@ -101,7 +112,8 @@ export default function IngredientsPage() {
         sortBy,
         sortOrder,
         ...(searchTerm && { search: searchTerm }),
-        ...(selectedCategory && { category: selectedCategory })
+        ...(selectedCategory && { category: selectedCategory }),
+        ...(selectedSupplier && { supplier: selectedSupplier })
       })
       
       const response = await fetch(`/api/ingredients?${params}`)
@@ -129,12 +141,25 @@ export default function IngredientsPage() {
     }
   }
 
+  const fetchSuppliers = async () => {
+    try {
+      const response = await fetch('/api/suppliers')
+      if (response.ok) {
+        const result = await response.json()
+        setSuppliers(result.data || [])
+      }
+    } catch (error) {
+      console.error('Error fetching suppliers:', error)
+    }
+  }
+
   useEffect(() => {
     if (session) {
       fetchIngredients()
       fetchCategories()
+      fetchSuppliers()
     }
-  }, [session, pagination.page, pagination.limit, sortBy, sortOrder, searchTerm, selectedCategory])
+  }, [session, pagination.page, pagination.limit, sortBy, sortOrder, searchTerm, selectedCategory, selectedSupplier])
 
   const handleDelete = (id: string) => {
     setConfirmDialog({
@@ -142,13 +167,19 @@ export default function IngredientsPage() {
       title: 'Hapus Bahan',
       description: 'Apakah Anda yakin ingin menghapus bahan ini? Tindakan ini tidak dapat dibatalkan.',
       onConfirm: async () => {
+        setDeletingIngredient(id)
         try {
           const response = await fetch(`/api/ingredients/${id}`, {
             method: 'DELETE'
           })
 
           if (response.ok) {
-            fetchIngredients()
+            // Check if current page becomes empty after deletion and redirect to previous page
+            if (ingredients.length === 1 && pagination.page > 1) {
+              setPagination(prev => ({ ...prev, page: prev.page - 1 }))
+            } else {
+              fetchIngredients()
+            }
             toast.success('Bahan berhasil dihapus')
           } else {
             toast.error('Gagal menghapus bahan')
@@ -156,15 +187,18 @@ export default function IngredientsPage() {
         } catch (error) {
           console.error('Error deleting ingredient:', error)
           toast.error('Gagal menghapus bahan')
+        } finally {
+          setDeletingIngredient(null)
         }
       }
     })
   }
 
   const handleEdit = (ingredient: Ingredient) => {
-    setEditingIngredient(ingredient)
-    setIsDialogOpen(true)
+    // Navigate to edit page
+    window.location.href = `/ingredients/${ingredient.id}/edit`
   }
+
 
   const handlePriceUpdate = (ingredient: Ingredient) => {
     setUpdatingIngredient(ingredient)
@@ -188,11 +222,6 @@ export default function IngredientsPage() {
     }
   }
 
-  const handleDialogClose = () => {
-    setIsDialogOpen(false)
-    setEditingIngredient(null)
-    fetchIngredients()
-  }
 
   const handleSearchChange = (search: string) => {
     setSearchTerm(search)
@@ -219,6 +248,7 @@ export default function IngredientsPage() {
       title: 'Hapus Bahan Terpilih',
       description: `Apakah Anda yakin ingin menghapus ${ids.length} bahan yang dipilih? Tindakan ini tidak dapat dibatalkan.`,
       onConfirm: async () => {
+        setBulkDeleting(true)
         try {
           const response = await fetch('/api/ingredients/bulk-delete', {
             method: 'POST',
@@ -242,12 +272,15 @@ export default function IngredientsPage() {
         } catch (error) {
           console.error('Error bulk deleting ingredients:', error)
           toast.error('Gagal menghapus bahan yang dipilih')
+        } finally {
+          setBulkDeleting(false)
         }
       }
     })
   }
 
   const handleBulkExport = async (ids: string[]) => {
+    setBulkExporting(true)
     try {
       const params = new URLSearchParams({ ids: ids.join(',') })
       window.open(`/api/ingredients/export?${params}`, '_blank')
@@ -255,6 +288,9 @@ export default function IngredientsPage() {
     } catch (error) {
       console.error('Error bulk exporting ingredients:', error)
       toast.error('Gagal export bahan yang dipilih')
+    } finally {
+      // Add delay to show loading state
+      setTimeout(() => setBulkExporting(false), 1000)
     }
   }
 
@@ -264,6 +300,7 @@ export default function IngredientsPage() {
   }
 
   const handleBulkCategoryChange = async (ids: string[], categoryId: string) => {
+    setBulkCategoryChanging(true)
     try {
       const response = await fetch('/api/ingredients/bulk-category', {
         method: 'PATCH',
@@ -288,84 +325,25 @@ export default function IngredientsPage() {
     } catch (error) {
       console.error('Error bulk changing categories:', error)
       toast.error('Gagal mengubah kategori bahan yang dipilih')
+    } finally {
+      setBulkCategoryChanging(false)
     }
   }
 
-  const handleSave = async (ingredientData: any) => {
-    try {
-      // Convert dialog format to API format
-      const apiData = {
-        sku: ingredientData.sku || undefined,
-        name: ingredientData.name,
-        description: ingredientData.description,
-        categoryId: ingredientData.categoryId,
-        purchasePrice: ingredientData.purchasePrice,
-        packageSize: ingredientData.purchaseQuantity,
-        purchaseUnitId: ingredientData.purchaseUnitId,
-        usageUnitId: ingredientData.usageUnitId,
-        conversionFactor: ingredientData.conversionFactor
-      }
-
-      const url = editingIngredient 
-        ? `/api/ingredients/${editingIngredient.id}`
-        : '/api/ingredients'
-      
-      const method = editingIngredient ? 'PUT' : 'POST'
-      
-      const response = await fetch(url, {
-        method,
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(apiData),
-      })
-
-      if (!response.ok) {
-        throw new Error('Failed to save ingredient')
-      }
-
-      await fetchIngredients()
-    } catch (error) {
-      console.error('Error saving ingredient:', error)
-      throw error
-    }
-  }
 
   const columns: Column<Ingredient>[] = [
     {
       key: 'name',
       header: 'Nama Bahan',
       sortable: true,
-      render: (ingredient) => (
-        <div className="flex items-center space-x-3">
-          <div 
-            className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0"
-            style={{ backgroundColor: ingredient.category?.color || '#6B7280' }}
-          >
-            <Package className="h-4 w-4 text-white" />
+      render: (ingredient, searchTerm) => (
+        <div className="flex flex-col space-x-3">
+          <span className="inline-flex text-xs gap-1 py-1 text-gray-700">
+            SKU : <HighlightText text={ingredient.sku || '-'} searchTerm={searchTerm || ''} />
+          </span>
+          <div className="font-medium text-gray-900">
+            <HighlightText text={ingredient.name} searchTerm={searchTerm || ''} />
           </div>
-          <div>
-            <div className="font-medium text-gray-900">{ingredient.name}</div>
-            {ingredient.description && (
-              <div className="text-sm text-gray-500">{ingredient.description}</div>
-            )}
-          </div>
-        </div>
-      )
-    },
-    {
-      key: 'sku',
-      header: 'SKU',
-      sortable: false,
-      render: (ingredient) => (
-        <div className="text-sm">
-          {ingredient.sku ? (
-            <span className="inline-flex items-center px-2 py-1 rounded-md text-xs font-mono bg-gray-100 text-gray-700">
-              {ingredient.sku}
-            </span>
-          ) : (
-            <span className="text-sm text-gray-500">-</span>
-          )}
         </div>
       )
     },
@@ -373,13 +351,15 @@ export default function IngredientsPage() {
       key: 'category',
       header: 'Kategori',
       sortable: true,
-      render: (ingredient) => ingredient.category ? (
+      render: (ingredient, searchTerm) => ingredient.category ? (
         <div className="flex items-center gap-2">
           <div 
             className="w-3 h-3 rounded-full"
             style={{ backgroundColor: ingredient.category.color }}
           ></div>
-          <span className="text-sm text-gray-900">{ingredient.category.name}</span>
+          <span className="text-sm text-gray-900">
+            <HighlightText text={ingredient.category.name} searchTerm={searchTerm || ''} />
+          </span>
         </div>
       ) : (
         <span className="text-sm text-gray-500">-</span>
@@ -416,18 +396,22 @@ export default function IngredientsPage() {
       )
     },
     {
-      key: 'conversionFactor',
-      header: 'Faktor Konversi',
-      sortable: false,
-      render: (ingredient) => (
+      key: 'supplier',
+      header: 'Supplier',
+      sortable: true,
+      render: (ingredient, searchTerm) => ingredient.supplier ? (
         <div className="text-sm">
           <div className="font-medium text-gray-900">
-            {ingredient.conversionFactor}
+            <HighlightText text={ingredient.supplier.name} searchTerm={searchTerm || ''} />
           </div>
-          <div className="text-gray-500">
-            {ingredient.usageUnit.symbol} per {ingredient.purchaseUnit.symbol}
-          </div>
+          {ingredient.supplier.contactName && (
+            <div className="text-gray-500">
+              <HighlightText text={ingredient.supplier.contactName} searchTerm={searchTerm || ''} />
+            </div>
+          )}
         </div>
+      ) : (
+        <span className="text-sm text-gray-500">-</span>
       )
     },
     {
@@ -448,7 +432,7 @@ export default function IngredientsPage() {
             size="sm"
             onClick={() => handleEdit(ingredient)}
             className="h-10 w-10 sm:h-8 sm:w-8 p-0"
-            title="Edit Bahan"
+            title="Edit Lengkap"
           >
             <Edit className="h-4 w-4" />
           </Button>
@@ -465,10 +449,15 @@ export default function IngredientsPage() {
             variant="outline"
             size="sm"
             onClick={() => handleDelete(ingredient.id)}
+            disabled={deletingIngredient === ingredient.id}
             className="h-10 w-10 sm:h-8 sm:w-8 p-0 text-red-600 hover:text-red-700"
             title="Hapus Bahan"
           >
-            <Trash2 className="h-4 w-4" />
+            {deletingIngredient === ingredient.id ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Trash2 className="h-4 w-4" />
+            )}
           </Button>
         </div>
       )
@@ -489,7 +478,7 @@ export default function IngredientsPage() {
       </p>
       {!searchTerm && (
         <div className="mt-6">
-          <Button onClick={() => setIsDialogOpen(true)} className="w-full sm:w-auto">
+          <Button onClick={() => window.location.href = '/ingredients/new'} className="w-full sm:w-auto">
             <Plus className="h-4 w-4 mr-2" />
             Tambah Bahan Pertama
           </Button>
@@ -514,7 +503,7 @@ export default function IngredientsPage() {
               onCategoryManagement={handleCategoryManagement}
               className="w-full sm:w-auto"
             />
-            <Button onClick={() => setIsDialogOpen(true)} className="flex items-center gap-2 w-full sm:w-auto">
+            <Button onClick={() => window.location.href = '/ingredients/new'} className="flex items-center gap-2 w-full sm:w-auto">
               <Plus className="h-4 w-4" />
               Tambah Bahan
             </Button>
@@ -537,6 +526,7 @@ export default function IngredientsPage() {
           emptyState={emptyState}
           selectedItems={selectedItems}
           onSelectionChange={setSelectedItems}
+          minSearchLength={3}
           filterControls={
             <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center">
               <div className="flex items-center gap-2">
@@ -566,10 +556,28 @@ export default function IngredientsPage() {
                   </SelectContent>
                 </Select>
 
+                {/* Supplier Filter */}
+                <Select value={selectedSupplier || 'all'} onValueChange={(value) => setSelectedSupplier(value === 'all' ? '' : value)}>
+                  <SelectTrigger className="w-full sm:w-48">
+                    <SelectValue placeholder="Semua Supplier" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Semua Supplier</SelectItem>
+                    {suppliers?.map((supplier) => (
+                      <SelectItem key={supplier.id} value={supplier.id}>
+                        {supplier.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+
                 {/* Clear Filters */}
-                {selectedCategory && (
+                {(selectedCategory || selectedSupplier) && (
                   <button
-                    onClick={() => setSelectedCategory('')}
+                    onClick={() => {
+                      setSelectedCategory('')
+                      setSelectedSupplier('')
+                    }}
                     className="px-3 py-2 rounded-lg text-sm font-medium text-gray-600 hover:text-gray-800 hover:bg-gray-100 transition-colors duration-200"
                   >
                     Hapus Filter
@@ -587,10 +595,10 @@ export default function IngredientsPage() {
               onBulkExport={handleBulkExport}
               onBulkCategoryChange={handleBulkCategoryChange}
               categories={categories}
-              loading={loading}
+              loading={loading || bulkDeleting || bulkExporting || bulkCategoryChanging}
             />
           }
-          renderItemCard={(ingredient) => (
+          renderItemCard={(ingredient, searchTerm) => (
             <div className="space-y-3">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
@@ -601,13 +609,19 @@ export default function IngredientsPage() {
                     <Package className="h-4 w-4 text-white" />
                   </div>
                   <div className="min-w-0">
-                    <div className="font-medium text-gray-900 truncate">{ingredient.name}</div>
+                    <div className="font-medium text-gray-900 truncate">
+                      <HighlightText text={ingredient.name} searchTerm={searchTerm || ''} />
+                    </div>
                     {ingredient.description && (
-                      <div className="text-sm text-gray-500 truncate">{ingredient.description}</div>
+                      <div className="text-sm text-gray-500 truncate">
+                        <HighlightText text={ingredient.description} searchTerm={searchTerm || ''} />
+                      </div>
                     )}
                     {ingredient.sku && (
                       <div className="text-xs text-gray-600 mt-1">
-                        SKU: <span className="font-mono">{ingredient.sku}</span>
+                        SKU: <span className="font-mono">
+                          <HighlightText text={ingredient.sku} searchTerm={searchTerm || ''} />
+                        </span>
                       </div>
                     )}
                   </div>
@@ -623,7 +637,12 @@ export default function IngredientsPage() {
                       className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium text-white"
                       style={{ backgroundColor: ingredient.category.color }}
                     >
-                      {ingredient.category.name}
+                      <HighlightText text={ingredient.category.name} searchTerm={searchTerm || ''} />
+                    </span>
+                  )}
+                  {ingredient.supplier && (
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-700">
+                      <HighlightText text={ingredient.supplier.name} searchTerm={searchTerm || ''} />
                     </span>
                   )}
                 </div>
@@ -659,6 +678,20 @@ export default function IngredientsPage() {
                 </div>
               </div>
 
+              {ingredient.supplier && (
+                <div className="text-sm">
+                  <div className="text-gray-500">Supplier</div>
+                  <div className="font-medium text-gray-900">
+                    <HighlightText text={ingredient.supplier.name} searchTerm={searchTerm || ''} />
+                  </div>
+                  {ingredient.supplier.contactName && (
+                    <div className="text-gray-500 text-xs">
+                      <HighlightText text={ingredient.supplier.contactName} searchTerm={searchTerm || ''} />
+                    </div>
+                  )}
+                </div>
+              )}
+
               <div className="flex items-center gap-2 pt-1">
                 <Button
                   variant="outline"
@@ -680,21 +713,25 @@ export default function IngredientsPage() {
                   variant="outline"
                   size="sm"
                   onClick={() => handleDelete(ingredient.id)}
+                  disabled={deletingIngredient === ingredient.id}
                   className="flex-1 text-red-600 hover:text-red-700"
                 >
-                  <Trash2 className="h-4 w-4 mr-2" /> Hapus
+                  {deletingIngredient === ingredient.id ? (
+                    <>
+                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                      Menghapus...
+                    </>
+                  ) : (
+                    <>
+                      <Trash2 className="h-4 w-4 mr-2" /> Hapus
+                    </>
+                  )}
                 </Button>
               </div>
             </div>
           )}
         />
 
-        <IngredientDialog
-          isOpen={isDialogOpen}
-          onClose={handleDialogClose}
-          ingredient={convertToDialogFormat(editingIngredient)}
-          onSave={handleSave}
-        />
         <IngredientImportDialog
           isOpen={isImportOpen}
           onClose={() => setIsImportOpen(false)}

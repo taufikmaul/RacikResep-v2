@@ -11,6 +11,8 @@ declare module 'next-auth' {
         currency: string
         language: string
         theme: string
+        businessType: string
+        onboardingCompleted: boolean
       }
     })
   }
@@ -23,6 +25,8 @@ declare module 'next-auth' {
       currency: string
       language: string
       theme: string
+      businessType: string
+      onboardingCompleted: boolean
     }
   }
 }
@@ -35,6 +39,8 @@ declare module 'next-auth/jwt' {
       currency: string
       language: string
       theme: string
+      businessType: string
+      onboardingCompleted: boolean
     }
   }
 }
@@ -51,6 +57,8 @@ declare module 'next-auth' {
         currency: string
         language: string
         theme: string
+        businessType: string
+        onboardingCompleted: boolean
       }
     }
   }
@@ -65,6 +73,8 @@ declare module 'next-auth' {
       currency: string
       language: string
       theme: string
+      businessType: string
+      onboardingCompleted: boolean
     }
   }
 }
@@ -77,6 +87,8 @@ declare module 'next-auth/jwt' {
       currency: string
       language: string
       theme: string
+      businessType: string
+      onboardingCompleted: boolean
     }
   }
 }

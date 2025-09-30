@@ -31,6 +31,13 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
   }, [session, status, router])
 
   useEffect(() => {
+    if (!session?.user?.business) return
+    if (!session.user.business.onboardingCompleted) {
+      router.push('/onboarding')
+    }
+  }, [session, router])
+
+  useEffect(() => {
     const loadBiz = async () => {
       try {
         const res = await fetch('/api/business/profile')
@@ -88,7 +95,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
           <div className="hidden sm:block">
             <AppSidebar />
           </div>
-          <div className="flex-1 flex flex-col h-screen overflow-hidden">
+          <div className="flex-1 flex flex-col h-screen overflow-hidden relative">
           {/* Top bar */}
           <div className="flex items-center gap-3 px-4 h-14 sm:h-12 border-b" style={{ borderColor: 'var(--gray-6)', background: 'var(--color-panel-solid)' }}>
             {/* Sidebar toggle only on desktop */}
@@ -105,8 +112,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
             <div className="flex items-center gap-3 sm:hidden">
               <div className="h-9 w-9 rounded-lg overflow-hidden flex items-center justify-center shadow-sm" style={{ background: 'var(--accent-3)', color: 'var(--accent-11)' }} aria-hidden>
                 {biz?.logo ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={biz.logo} alt="Logo" className="h-full w-full object-cover" />
+                 <img src={biz.logo} alt="Logo" className="h-full w-full object-cover" />
                 ) : (
                   <span className="text-[10px] font-bold">RR</span>
                 )}
@@ -136,11 +142,9 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
               <ThemeToggle />
             </div>
           </div>
-            <ScrollArea className="flex-1" style={{ background: "var(--color-background)" }}>
-              <div className="p-4 sm:p-6 pb-24 sm:pb-6">
-                {children}
-              </div>
-            </ScrollArea>
+          <div className="p-4 pb-24 sm:pb-6 overflow-y-auto flex-1">
+            {children}
+          </div>
           </div>
         </div>
         {/* Mobile bottom navigation */}

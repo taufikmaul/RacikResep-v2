@@ -22,16 +22,9 @@ export async function GET(request: NextRequest) {
     }
 
     const businessId = user.business.id
-    const { searchParams } = new URL(request.url)
-    const type = searchParams.get('type')
-
-    const whereClause: any = { businessId }
-    if (type) {
-      whereClause.type = type
-    }
 
     const units = await prisma.unit.findMany({
-      where: whereClause,
+      where: { businessId },
       select: {
         id: true,
         name: true,

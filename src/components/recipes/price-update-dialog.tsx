@@ -261,6 +261,7 @@ export function PriceUpdateDialog({
                     Harga Baru (Rp)
                   </label>
                   <Input
+                    currency
                     type="number"
                     value={newPrice}
                     onChange={(e) => setNewPrice(Number(e.target.value))}

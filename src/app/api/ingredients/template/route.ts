@@ -10,16 +10,19 @@ export async function GET(_request: NextRequest) {
     }
 
     const headers = [
-      'name',
-      'description',
-      'categoryName',
-      'purchasePrice',
-      'packageSize',
-      'purchaseUnitName',
-      'purchaseUnitSymbol',
-      'usageUnitName',
-      'usageUnitSymbol',
-      'conversionFactor',
+      'Name *',
+      'Description',
+      'Category Name',
+      'Purchase Price *',
+      'Package Size *',
+      'Purchase Unit Name *',
+      'Usage Unit Name *',
+      'Conversion Factor *',
+      '',
+      '',
+      '# Available Categories',
+      '# Available Purchase Units',
+      '# Available Usage Units',
     ]
 
     const sample = [
@@ -29,19 +32,41 @@ export async function GET(_request: NextRequest) {
       '15000',
       '1',
       'Kilogram',
-      'kg',
       'Gram',
-      'g',
       '1000',
+      '',
+      '',
+      'Bahan Kering',
+      'Kilogram',
+      'Gram',
     ]
 
-    const csv = headers.join(',') + '\n' + sample.join(',') + '\n'
+    // Create additional rows for vertical information display
+    const infoRows = [
+      ['', '', '', '', '', '', '', '', '', '', 'Bahan Basah', 'Gram', 'Mililiter'],
+      ['', '', '', '', '', '', '', '', '', '', 'Dairy', 'Liter', 'Piece'],
+      ['', '', '', '', '', '', '', '', '', '', 'Protein', 'Mililiter', 'Teaspoon'],
+      ['', '', '', '', '', '', '', '', '', '', 'Sayuran', 'Piece', 'Tablespoon'],
+      ['', '', '', '', '', '', '', '', '', '', 'Buah-buahan', 'Pack', 'Cup'],
+      ['', '', '', '', '', '', '', '', '', '', 'Bumbu & Rempah', 'Box', 'Slice'],
+      ['', '', '', '', '', '', '', '', '', '', 'Pewarna & Perasa', 'Bottle', 'Drop'],
+      ['', '', '', '', '', '', '', '', '', '', 'Kemasan', 'Can', 'Pinch'],
+      ['', '', '', '', '', '', '', '', '', '', '', 'Bag', 'Dash'],
+      ['', '', '', '', '', '', '', '', '', '', '', 'Sack', 'Unit'],
+      ['', '', '', '', '', '', '', '', '', '', '', 'Dozen', ''],
+      ['', '', '', '', '', '', '', '', '', '', '', 'Unit', ''],
+    ]
+
+    let csv = headers.join(',') + '\n' + sample.join(',') + '\n'
+    infoRows.forEach(row => {
+      csv += row.join(',') + '\n'
+    })
 
     return new NextResponse(csv, {
       status: 200,
       headers: {
         'Content-Type': 'text/csv; charset=utf-8',
-        'Content-Disposition': 'attachment; filename="ingredients-template.csv"',
+        'Content-Disposition': 'attachment; filename="RacikResep_ingredients-template.csv"',
       },
     })
   } catch (error) {

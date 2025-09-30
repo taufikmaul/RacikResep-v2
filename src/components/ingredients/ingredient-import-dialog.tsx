@@ -4,6 +4,7 @@ import { useRef, useState } from 'react'
 import Link from 'next/link'
 import { Modal } from '@/components/ui/modal'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { Loader2, Upload } from 'lucide-react'
 import toast from 'react-hot-toast'
 
@@ -104,41 +105,25 @@ export function IngredientImportDialog({ isOpen, onClose, onImported }: Ingredie
             </p>
           </div>
           <div>
-            <input
+            <Input
               ref={inputRef}
               type="file"
               accept=".csv,text/csv"
-              className="hidden"
-              onChange={(e) => handleFiles(e.target.files)}
-            />
-            <div
-              onClick={() => inputRef.current?.click()}
-              onDrop={onDrop}
-              onDragOver={onDragOver}
-              onDragLeave={onDragLeave}
-              className="w-full rounded-md cursor-pointer"
-              style={{
-                background: 'var(--gray-2)',
-                border: `2px dashed ${dragActive ? 'var(--accent-9)' : 'var(--gray-7)'}`,
+              dropArea={true}
+              dropAreaText="Import Bahan dari CSV - Tarik & jatuhkan file di sini atau klik untuk memilih"
+              acceptedFileTypes=".csv,text/csv"
+              maxFileSize={5 * 1024 * 1024} // 5MB
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) => handleFiles(e.target.files)}
+              onFileSelect={(files) => {
+                handleFiles(files)
               }}
-            >
-              <div className="flex flex-col items-center justify-center py-12">
-                <Upload className="h-8 w-8 mb-3" style={{ color: 'var(--accent-9)' }} />
-                <span className="text-sm font-medium" style={{ color: 'var(--gray-12)' }}>
-                  {dragActive ? 'Lepaskan file di sini' : 'Tarik & jatuhkan file di sini atau klik untuk memilih'}
-                </span>
-                <span className="text-xs mt-2" style={{ color: 'var(--gray-11)' }}>
-                  format yang diterima .csv saja, Max 1000 data.
-                </span>
-              </div>
-            </div>
+            />
             {file && (
               <div className="mt-2 text-sm" style={{ color: 'var(--gray-11)' }}>
                 File dipilih: <span style={{ color: 'var(--gray-12)' }}>{file.name}</span>
               </div>
             )}
           </div>
-
 
         </form>
       </div>

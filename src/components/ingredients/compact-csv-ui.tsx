@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { FileText, Download, Upload, MoreHorizontal, Package } from 'lucide-react'
+import { FileText, Download, Upload, MoreHorizontal, Package, Loader2 } from 'lucide-react'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -26,6 +26,26 @@ export function CompactCsvUI({
   onCategoryManagement,
   className = ''
 }: CompactCsvUIProps) {
+  const [isDownloadingTemplate, setIsDownloadingTemplate] = useState(false)
+  const [isExporting, setIsExporting] = useState(false)
+
+  const handleTemplateDownload = async () => {
+    setIsDownloadingTemplate(true)
+    try {
+      await onTemplateDownload()
+    } finally {
+      setTimeout(() => setIsDownloadingTemplate(false), 1000) // Brief delay to show loading state
+    }
+  }
+
+  const handleExportAll = async () => {
+    setIsExporting(true)
+    try {
+      await onExportAll()
+    } finally {
+      setTimeout(() => setIsExporting(false), 1000) // Brief delay to show loading state
+    }
+  }
 
   return (
     <div className={`flex items-center gap-2 ${className}`}>
@@ -54,20 +74,30 @@ export function CompactCsvUI({
         <DropdownMenuContent align="end" className="w-48">
           {/* Template Download */}
           <DropdownMenuItem
-            onClick={onTemplateDownload}
+            onClick={handleTemplateDownload}
+            disabled={isDownloadingTemplate}
             className="text-blue-600 focus:text-blue-700 focus:bg-blue-50"
           >
-            <FileText className="h-4 w-4 mr-2" />
-            Download Template CSV
+            {isDownloadingTemplate ? (
+              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+            ) : (
+              <FileText className="h-4 w-4 mr-2" />
+            )}
+            {isDownloadingTemplate ? 'Downloading...' : 'Download Template CSV'}
           </DropdownMenuItem>
 
           {/* Export All */}
           <DropdownMenuItem
-            onClick={onExportAll}
+            onClick={handleExportAll}
+            disabled={isExporting}
             className="text-green-600 focus:text-green-700 focus:bg-green-50"
           >
-            <Download className="h-4 w-4 mr-2" />
-            Export All Bahan CSV
+            {isExporting ? (
+              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+            ) : (
+              <Download className="h-4 w-4 mr-2" />
+            )}
+            {isExporting ? 'Exporting...' : 'Export All Bahan CSV'}
           </DropdownMenuItem>
 
           <DropdownMenuSeparator />

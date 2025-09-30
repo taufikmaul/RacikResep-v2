@@ -24,7 +24,7 @@ import {
 } from 'lucide-react'
 import { useDecimalSettings } from '@/hooks/useDecimalSettings'
 import { formatCurrency } from '@/lib/utils'
-import { SALES_CHANNEL_ICONS } from '@/components/ui/sales-channel-icon-selector'
+import { SALES_CHANNEL } from '@/components/ui/sales-channel-icon-selector'
 
 interface ChannelPriceHistory {
   id: string
@@ -59,9 +59,9 @@ export function SalesChannelPriceHistoryDialog({
   const [channels, setChannels] = useState<{id: string, name: string, icon: string}[]>([])
 
   // Helper function to get sales channel icon
-  const getSalesChannelIcon = (channelIcon: string) => {
-    const iconData = SALES_CHANNEL_ICONS.find(icon => icon.id === channelIcon)
-    return iconData || SALES_CHANNEL_ICONS.find(icon => icon.id === 'other')
+  const getSalesChannelName = (channelName: string) => {
+    const scData = SALES_CHANNEL.find(sc => sc.name === channelName)
+    return scData || SALES_CHANNEL.find(sc => sc.name === 'other')
   }
 
   useEffect(() => {
@@ -289,7 +289,7 @@ export function SalesChannelPriceHistoryDialog({
                   <TabsList className="flex flex-col h-auto w-full lg:w-48 p-1 bg-gray-100 rounded-lg">
                     <div className="max-h-96 overflow-y-auto w-full">
                       {channels.map((channel) => {
-                        const iconData = getSalesChannelIcon(channel.icon)
+                        const scData = getSalesChannelName(channel.name)
                         return (
                           <TabsTrigger 
                             key={channel.id} 
@@ -297,12 +297,12 @@ export function SalesChannelPriceHistoryDialog({
                             className="w-full justify-start p-2 h-auto mb-1 last:mb-0"
                           >
                             <div className="flex items-center gap-2 w-full">
-                              {iconData && (
+                              {scData && (
                                 <div 
                                   className="w-5 h-5 rounded-full flex items-center justify-center text-white text-xs flex-shrink-0"
-                                  style={{ backgroundColor: iconData.color }}
+                                  style={{ backgroundColor: scData.color }}
                                 >
-                                  {iconData.icon}
+                                  {scData.name || 'Other'}
                                 </div>
                               )}
                               <span className="truncate text-sm">{channel.name}</span>
@@ -325,13 +325,13 @@ export function SalesChannelPriceHistoryDialog({
                       <CardHeader>
                         <CardTitle className="flex items-center gap-2">
                           {(() => {
-                            const iconData = getSalesChannelIcon(channel.icon)
+                            const scData = getSalesChannelName(channel.name)
                             return (
                               <div 
                                 className="w-5 h-5 rounded-full flex items-center justify-center text-white text-xs"
-                                style={{ backgroundColor: iconData?.color || '#6B7280' }}
+                                style={{ backgroundColor: scData?.color || '#6B7280' }}
                               >
-                                {iconData?.icon || '🏢'}
+                                {scData?.name || '🏢'}
                               </div>
                             )
                           })()}

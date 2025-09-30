@@ -27,7 +27,7 @@ import {
 import toast from 'react-hot-toast'
 import { useDecimalSettings } from '@/hooks/useDecimalSettings'
 import { formatCurrency } from '@/lib/utils'
-import { SALES_CHANNEL_ICONS } from '@/components/ui/sales-channel-icon-selector'
+import { SALES_CHANNEL } from '@/components/ui/sales-channel-icon-selector'
 
 interface ChannelPrice {
   channelId: string
@@ -71,9 +71,9 @@ export function ChannelPriceDialog({
   const [customRounding, setCustomRounding] = useState(100)
 
   // Helper function to get sales channel icon
-  const getSalesChannelIcon = (channelId: string) => {
-    const iconData = SALES_CHANNEL_ICONS.find(icon => icon.id === channelId)
-    return iconData || SALES_CHANNEL_ICONS.find(icon => icon.id === 'other')
+  const getSalesChannelName = (channelName: string) => {
+    const scData = SALES_CHANNEL.find(icon => icon.name === channelName)
+    return scData || SALES_CHANNEL.find(icon => icon.name === 'other')
   }
 
   useEffect(() => {
@@ -405,13 +405,13 @@ export function ChannelPriceDialog({
                       <div className="flex items-center justify-between mb-4">
                         <div className="flex items-center gap-3">
                           {(() => {
-                            const iconData = getSalesChannelIcon(channelPrice.channelId)
+                            const scData = getSalesChannelName(channelPrice.channelName)
                             return (
                               <div 
                                 className="w-10 h-10 rounded-full flex items-center justify-center text-white"
-                                style={{ backgroundColor: iconData?.color || '#6B7280' }}
+                                style={{ backgroundColor: scData?.color || '#6B7280' }}
                               >
-                                <span className="text-lg">{iconData?.icon || '🏢'}</span>
+                                <span className="text-lg">{scData?.name || 'other'}</span>
                               </div>
                             )
                           })()}

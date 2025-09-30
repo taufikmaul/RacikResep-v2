@@ -30,7 +30,11 @@ model Business {
   logo                String?
   currency            String                   @default("IDR")
   language            String                   @default("id")
+  taxRate             Float                    @default(11)
   theme               String                   @default("light")
+  businessType        String                   @default("general")
+  onboardingCompleted Boolean                  @default(false)
+  onboardedAt         DateTime?
   userId              String                   @unique
   createdAt           DateTime                 @default(now())
   updatedAt           DateTime                 @updatedAt
@@ -44,6 +48,7 @@ model Business {
   recipes             Recipe[]
   salesChannels       SalesChannel[]
   skuSettings         SkuSettings?             @relation("BusinessSkuSettings")
+  suppliers           Supplier[]
   units               Unit[]
 
   @@map("businesses")
@@ -78,6 +83,7 @@ model Unit {
   ingredientsPurchase Ingredient[]       @relation("PurchaseUnit")
   recipeIngredients   RecipeIngredient[]
   recipeYields        Recipe[]
+  // substitutionHistory removed
   business            Business           @relation(fields: [businessId], references: [id], onDelete: Cascade)
 
   @@index([businessId])
@@ -97,15 +103,19 @@ model Ingredient {
   categoryId        String?
   purchaseUnitId    String
   usageUnitId       String
+  supplierId        String?
   businessId        String
   createdAt         DateTime                 @default(now())
   updatedAt         DateTime                 @updatedAt
-  priceHistory      IngredientPriceHistory[]
-  business          Business                 @relation(fields: [businessId], references: [id], onDelete: Cascade)
-  usageUnit         Unit                     @relation("UsageUnit", fields: [usageUnitId], references: [id])
-  purchaseUnit      Unit                     @relation("PurchaseUnit", fields: [purchaseUnitId], references: [id])
-  category          Category?                @relation(fields: [categoryId], references: [id])
-  recipeIngredients RecipeIngredient[]
+  priceHistory         IngredientPriceHistory[]
+  business             Business                 @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  usageUnit            Unit                     @relation("UsageUnit", fields: [usageUnitId], references: [id])
+  purchaseUnit         Unit                     @relation("PurchaseUnit", fields: [purchaseUnitId], references: [id])
+  category             Category?                @relation(fields: [categoryId], references: [id])
+  supplier             Supplier?                @relation(fields: [supplierId], references: [id])
+  recipeIngredients    RecipeIngredient[]
+  // originalSubstitutions removed
+  // substituteSubstitutions removed
 
   @@index([businessId])
   @@index([businessId, categoryId])
@@ -154,9 +164,21 @@ model Recipe {
   marginType            String               @default("percentage")
   sellingPrice          Float                @default(0)
   taxRate               Float                @default(0)
+  includeTaxInSellingPrice Boolean              @default(false) // Selling price includes tax
   canBeUsedAsIngredient Boolean              @default(false)
   costPerUnit           Float                @default(0)
   isFavorite            Boolean              @default(false)
+  
+  // Recipe Variant Fields (New UI approach)
+  hasVariants           Boolean              @default(false)  // Whether this recipe has variants
+  variantOptions        String?              // JSON string storing variant options
+  
+  // Recipe Variant Fields (Legacy parent-child approach)
+  parentRecipeId        String?              // Points to parent recipe if this is a variant
+  variantName           String?              // e.g., "Large Size", "Chocolate Flavor", "Gluten-Free"
+  variantType           String?              // e.g., "size", "flavor", "dietary", "custom"
+  isVariant             Boolean              @default(false)
+  
   categoryId            String?
   businessId            String
   createdAt             DateTime             @default(now())
@@ -164,8 +186,15 @@ model Recipe {
   channelPrices         ChannelPrice[]
   ingredients           RecipeIngredient[]
   priceHistory          RecipePriceHistory[]
+  priceCalculations     PriceCalculation[]
   parentRecipes         RecipeSubRecipe[]    @relation("SubRecipe")
   subRecipes            RecipeSubRecipe[]    @relation("ParentRecipe")
+  // substitutionHistory removed
+  
+  // Recipe Variant Relations
+  parentRecipe          Recipe?              @relation("RecipeVariants", fields: [parentRecipeId], references: [id], onDelete: Cascade)
+  variants              Recipe[]             @relation("RecipeVariants")
+  
   yieldUnit             Unit?                @relation(fields: [yieldUnitId], references: [id])
   category              Category?            @relation(fields: [categoryId], references: [id])
   business              Business             @relation(fields: [businessId], references: [id], onDelete: Cascade)
@@ -177,6 +206,8 @@ model Recipe {
   @@index([businessId, categoryId])
   @@index([businessId, isFavorite])
   @@index([businessId, canBeUsedAsIngredient])
+  @@index([businessId, isVariant])
+  @@index([parentRecipeId])
   @@map("recipes")
 }
 
@@ -369,4 +400,46 @@ model Plan {
   subscriptions  Subscription[]
 
   @@map("plans")
+}
+
+// SubstitutionHistory model removed
+
+model Supplier {
+  id          String      @id @default(cuid())
+  name        String
+  contactName String?
+  email       String?
+  phone       String?
+  address     String?
+  notes       String?
+  businessId  String
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  business    Business    @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  ingredients Ingredient[]
+
+  @@index([businessId])
+  @@map("suppliers")
+}
+
+model PriceCalculation {
+  id             String   @id @default(cuid())
+  recipeId       String
+  method         String
+  inputValue     Float
+  valueType      String
+  calculatedPrice Float
+  netSales       Float
+  grossProfit    Float
+  taxRate        Float    @default(11)
+  commissionRate Float    @default(0)
+  isValid        Boolean  @default(true)
+  warnings       String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  recipe         Recipe   @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+
+  @@index([recipeId])
+  @@index([recipeId, createdAt])
+  @@map("price_calculations")
 }

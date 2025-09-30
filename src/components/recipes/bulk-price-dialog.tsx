@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { useDecimalSettings } from '@/hooks/useDecimalSettings'
 import { formatCurrency } from '@/lib/utils'
+import toast from 'react-hot-toast'
 
 interface MinimalRecipe {
   id: string
@@ -62,6 +63,7 @@ export function BulkPriceDialog({ isOpen, onClose, selectedIds, selectedRecipes,
       return {
         id: r.id,
         name: r.name,
+        cogsPerServing: r.cogsPerServing,
         currentPrice,
         newPrice,
         priceChange,
@@ -97,13 +99,19 @@ export function BulkPriceDialog({ isOpen, onClose, selectedIds, selectedRecipes,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ recipeIds: selectedIds, mode, value, reason: reason?.trim() || 'Bulk price update' })
       })
+      
       if (res.ok) {
         const data = await res.json()
         onUpdated(data.updatedCount || 0)
+        toast.success(`Successfully updated ${data.updatedCount || 0} recipes`)
       } else {
-        const err = await res.json().catch(() => ({}))
-        console.error('Bulk update failed', err)
+        const errorData = await res.json().catch(() => ({ error: 'Unknown error occurred' }))
+        console.error('Bulk update failed', errorData)
+        toast.error(errorData.error || 'Failed to update recipes')
       }
+    } catch (error) {
+      console.error('Bulk update error:', error)
+      toast.error('Network error occurred while updating recipes')
     } finally {
       setLoading(false)
     }
@@ -181,7 +189,7 @@ export function BulkPriceDialog({ isOpen, onClose, selectedIds, selectedRecipes,
                 <tbody>
                   {previewRows.map((row) => (
                     <tr key={row.id} className="border-b hover:bg-gray-50">
-                      <td className="px-3 py-2">{row.name}</td>
+                      <td className="px-3 py-2">{row.name} <small className="text-xs text-gray-500">HPP: {fmt(row.cogsPerServing)}</small></td>
                       <td className="px-3 py-2 text-right">{fmt(row.currentPrice)}</td>
                       <td className="px-3 py-2 text-right font-medium">{fmt(row.newPrice)}</td>
                       <td className={`px-3 py-2 text-right ${row.priceChange === 0 ? '' : row.priceChange > 0 ? 'text-green-600' : 'text-red-600'}`}>

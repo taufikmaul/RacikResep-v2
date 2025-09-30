@@ -108,18 +108,16 @@ export async function POST(request: NextRequest) {
         })
       )
 
-      // Optional activity log (best-effort)
-      ops.push(
-        prisma.activityLog.create({
-          data: {
-            action: 'PRICE_UPDATE',
-            description: `Bulk updated recipe price from ${currentPrice} to ${newPrice}`,
-            entityType: 'recipe',
-            entityId: recipe.id,
-            userId: session.user.id
-          }
-        }).catch(() => null)
-      )
+      // Optional activity log (best-effort) - don't include in transaction
+      prisma.activityLog.create({
+        data: {
+          action: 'PRICE_UPDATE',
+          description: `Bulk updated recipe price from ${currentPrice} to ${newPrice}`,
+          entityType: 'recipe',
+          entityId: recipe.id,
+          userId: session.user.id
+        }
+      }).catch(() => null)
 
       updatedCount += 1
     }
@@ -133,6 +131,23 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ success: true, updatedCount })
   } catch (error) {
     console.error('Bulk price update error:', error)
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+    
+    // Provide more specific error messages
+    if (error instanceof Error) {
+      if (error.message.includes('Unique constraint')) {
+        return NextResponse.json({ error: 'Duplicate data detected. Please try again.' }, { status: 409 })
+      }
+      if (error.message.includes('Foreign key constraint')) {
+        return NextResponse.json({ error: 'Invalid recipe data. Please refresh and try again.' }, { status: 400 })
+      }
+      if (error.message.includes('Connection')) {
+        return NextResponse.json({ error: 'Database connection error. Please try again.' }, { status: 503 })
+      }
+    }
+    
+    return NextResponse.json({ 
+      error: 'Internal server error', 
+      details: process.env.NODE_ENV === 'development' ? error instanceof Error ? error.message : 'Unknown error' : undefined
+    }, { status: 500 })
   }
 }
